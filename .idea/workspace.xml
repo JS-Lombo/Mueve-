@@ -5,67 +5,10 @@
   </component>
   <component name="ChangeListManager">
     <list default="true" id="311a0643-5f5d-4f8a-a7fe-a4a68425a0e0" name="Changes" comment="">
-      <change afterPath="$PROJECT_DIR$/.gitignore" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/back/.gitattributes" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/back/.gitignore" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/back/.mvn/wrapper/maven-wrapper.properties" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/back/compose.yaml" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/back/docs/contribuiting.txt" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/back/github/.gitkeep" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/back/github/workflows/check-conventions.yml" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/back/mvnw" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/back/mvnw.cmd" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/back/pom.xml" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/back/src/main/java/com/mueve/app/BC_AUTENTTICACION/.gitkeep" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/back/src/main/java/com/mueve/app/BC_AUTENTTICACION/usuario/.gitkeep" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/back/src/main/java/com/mueve/app/BC_AUTENTTICACION/usuario/command/.gitkeep" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/back/src/main/java/com/mueve/app/BC_AUTENTTICACION/usuario/command/crear/.gitkeep" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/back/src/main/java/com/mueve/app/BC_AUTENTTICACION/usuario/command/shared/.gitkeep" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/back/src/main/java/com/mueve/app/BC_AUTENTTICACION/usuario/query/.gitkeep" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/back/src/main/java/com/mueve/app/BC_AUTENTTICACION/usuario/query/shared/.gitkeep" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/back/src/main/java/com/mueve/app/BC_AUTENTTICACION/z_shared/.gitkeep" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/back/src/main/java/com/mueve/app/BC_AUTORIZACION/.gitkeep" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/back/src/main/java/com/mueve/app/BC_AUTORIZACION/usuario_sistema/.gitkeep" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/back/src/main/java/com/mueve/app/BC_AUTORIZACION/usuario_sistema/command/.gitkeep" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/back/src/main/java/com/mueve/app/BC_AUTORIZACION/usuario_sistema/command/shared/.gitkeep" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/back/src/main/java/com/mueve/app/BC_AUTORIZACION/usuario_sistema/query/.gitkeep" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/back/src/main/java/com/mueve/app/BC_AUTORIZACION/usuario_sistema/query/shared/.gitkeep" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/back/src/main/java/com/mueve/app/BC_AUTORIZACION/z_shared/.gitkeep" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/back/src/main/java/com/mueve/app/BC_CLIENTE/cliente/.gitkeep" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/back/src/main/java/com/mueve/app/BC_CLIENTE/cliente/command/.gitkeep" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/back/src/main/java/com/mueve/app/BC_CLIENTE/cliente/command/shared/.gitkeep" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/back/src/main/java/com/mueve/app/BC_CLIENTE/cliente/query/.gitkeep" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/back/src/main/java/com/mueve/app/BC_CLIENTE/cliente/query/shared/.gitkeep" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/back/src/main/java/com/mueve/app/BC_CLIENTE/z_shared/.gitkeep" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/back/src/main/java/com/mueve/app/BC_CONDUCTOR/conductor/.gitkeep" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/back/src/main/java/com/mueve/app/BC_CONDUCTOR/conductor/command/.gitkeep" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/back/src/main/java/com/mueve/app/BC_CONDUCTOR/conductor/command/shared/.gitkeep" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/back/src/main/java/com/mueve/app/BC_CONDUCTOR/conductor/query/.gitkeep" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/back/src/main/java/com/mueve/app/BC_CONDUCTOR/conductor/query/shared/.gitkeep" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/back/src/main/java/com/mueve/app/BC_CONDUCTOR/z_shared/.gitkeep" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/back/src/main/java/com/mueve/app/BC_ENVIOS/envio/.gitkeep" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/back/src/main/java/com/mueve/app/BC_ENVIOS/envio/command/.gitkeep" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/back/src/main/java/com/mueve/app/BC_ENVIOS/envio/command/shared/.gitkeep" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/back/src/main/java/com/mueve/app/BC_ENVIOS/envio/query/.gitkeep" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/back/src/main/java/com/mueve/app/BC_ENVIOS/envio/query/shared/.gitkeep" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/back/src/main/java/com/mueve/app/BC_ENVIOS/z_shared/.gitkeep" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/back/src/main/java/com/mueve/app/BC_ENVIOS/z_shared/exception/.gitkeep" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/back/src/main/java/com/mueve/app/BC_PAGOS/pago/.gitkeep" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/back/src/main/java/com/mueve/app/BC_PAGOS/pago/command/.gitkeep" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/back/src/main/java/com/mueve/app/BC_PAGOS/pago/command/shared/.gitkeep" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/back/src/main/java/com/mueve/app/BC_PAGOS/pago/query/.gitkeep" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/back/src/main/java/com/mueve/app/BC_PAGOS/pago/query/shared/.gitkeep" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/back/src/main/java/com/mueve/app/BC_PAGOS/z_shared/.gitkeep" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/back/src/main/java/com/mueve/app/shared/.gitkeep" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/back/src/main/java/com/mueve/app/shared/application/.gitkeep" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/back/src/main/java/com/mueve/app/shared/application/MueveApp.java" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/back/src/main/java/com/mueve/app/shared/application/security/.gitkeep" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/back/src/main/java/com/mueve/app/shared/exception/.gitkeep" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/back/src/main/resources/application.yaml" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/back/src/test/java/com/mueve/demo/DemoApplicationTests.java" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/pom.xml" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/../backhaul/.idea/backhaul.iml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/../README.md" beforeDir="false" />
+      <change afterPath="$PROJECT_DIR$/.idea/vcs.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/back/.gitignore" beforeDir="false" afterPath="$PROJECT_DIR$/back/.gitignore" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/back/pom.xml" beforeDir="false" afterPath="$PROJECT_DIR$/back/pom.xml" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -105,6 +48,7 @@
     "Maven.m [compile].executor": "Run",
     "Maven.m [install].executor": "Run",
     "Maven.m [test].executor": "Run",
+    "Maven.m [validate].executor": "Run",
     "ModuleVcsDetector.initialDetectionPerformed": "true",
     "Repository.Attach.Annotations": "false",
     "Repository.Attach.JavaDocs": "false",
@@ -113,12 +57,14 @@
     "RunOnceActivity.TerminalTabsStorage.copyFrom.TerminalArrangementManager.252": "true",
     "RunOnceActivity.git.unshallow": "true",
     "SHARE_PROJECT_CONFIGURATION_FILES": "true",
-    "git-widget-placeholder": "main",
+    "git-widget-placeholder": "chore/instalacion-dependencias",
+    "ignore.virus.scanning.warn.message": "true",
     "kotlin-language-version-configured": "true",
-    "last_opened_file_path": "C:/Users/PC/OneDrive/Escritorio/Mueve/back/src/main/java/com/mueve/app/shared/exception",
+    "last_opened_file_path": "C:/Users/PC/OneDrive/Escritorio/Mueve/back/src/main/java/com/mueve/app/BC_AUTENTTICACION/z_shared",
     "project.structure.last.edited": "Modules",
     "project.structure.proportion": "0.15",
-    "project.structure.side.proportion": "0.2"
+    "project.structure.side.proportion": "0.2",
+    "settings.editor.selected.configurable": "preferences.lookFeel"
   }
 }]]></component>
   <component name="RecentsManager">
