@@ -31,3 +31,15 @@ build/
 
 ### VS Code ###
 .vscode/
+
+# IntelliJ IDEA
+.idea/
+
+# Archivos de módulos
+*.iml
+
+# Maven
+target/
+
+# Logs
+*.log
