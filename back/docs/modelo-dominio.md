@@ -3,7 +3,7 @@
 ## Mapa de contextos (actual)
 
 ```
- autenticacion                 autorizacion                    conductor (pendiente)
+ autenticacion                 autorizacion                    conductor           
 ┌──────────────────┐   1 : 1  ┌──────────────────────┐        ┌──────────────────┐  1 : 1  ┌──────────┐
 │ Usuario (persona)│◄─────────│ UsuarioSistema       │        │ Conductor        │◄────────│ Vehiculo │
 │  UsuarioId       │ usuarioId│  estado, permisos    │        │  usuarioId       │         └──────────┘
@@ -68,7 +68,44 @@ ACTIVO / DESACTIVADO ──bloquear(motivo)──► BLOQUEADO ──desbloquear
 
 Puerto: `UsuarioSistemaRepositorio`.
 
-## Vehículo: recomendación
+## `Conductor` (bounded context `conductor`)
+
+El **rol de conductor** de una persona: referencia a `UsuarioId` (1 a 1, `UNIQUE (usuario_id)`).
+`ConductorId` vive en el shared kernel porque `envios` lo referenciará.
+
+| Atributo | Value Object | Reglas |
+|---|---|---|
+| `licencia` | `LicenciaConduccionVO` | número de 5–20 dígitos (único), una o más `CategoriaLicencia` (A1…C3), fecha de vencimiento |
+| `estado` | `EstadoConductor` | ver máquina de estados |
+| `motivoSuspension` | `MotivoSuspensionVO` | solo si está `SUSPENDIDO` (también `CHECK` en BD) |
+
+```
+PENDIENTE_VERIFICACION ──aprobar()──► HABILITADO ──suspender(motivo)──► SUSPENDIDO ──rehabilitar()──► HABILITADO
+```
+
+- `puedeRealizarEnviosEn(fecha)`: `HABILITADO` **y** licencia vigente ese día.
+- `puedeConducir(tipoVehiculo)`: alguna categoría de la licencia lo permite.
+- `renovarLicencia(nueva)`: el nuevo vencimiento debe ser posterior (`RenovacionDeDocumentoInvalidaException`).
+- La mayoría de edad del conductor depende de la fecha de nacimiento, que vive en `Usuario` (otro bounded
+  context): la validará el caso de uso de registro consultando un puerto, no el modelo.
+
+Puerto: `ConductorRepositorio`.
+
+Compatibilidad licencia → vehículo (supuesto a validar con negocio):
+
+| Tipo | Categorías |
+|---|---|
+| Motocicleta | A1, A2 |
+| Carro, camioneta | B1, C1 |
+| Camión | B2, B3, C2, C3 |
+
+### Pendiente de definir
+
+- Cambio de vehículo de un conductor (hoy la relación 1 a 1 impide registrar un segundo vehículo).
+- Vehículos nuevos exentos de revisión técnico-mecánica (hoy la fecha es obligatoria).
+- Si los envíos exigen licencia de servicio público (categorías C).
+
+## Vehículo: por qué en `conductor`
 
 La relación 1 a 1 con el vehículo **no debería colgar de `Usuario`**: un cliente es un usuario y no
 tiene vehículo. El vehículo pertenece al **rol de conductor**.
