@@ -38,6 +38,16 @@ public final class Valores {
         return valor;
     }
 
+    /**
+     * Exige que un valor obligatorio no sea {@code null}.
+     */
+    public static <T> T requerido(String campo, T valor) {
+        if (valor == null) {
+            throw new ValorInvalidoException(campo, "es obligatorio");
+        }
+        return valor;
+    }
+
     private static String normalizar(String raw) {
         return raw.trim().replaceAll("\\s+", " ");
     }

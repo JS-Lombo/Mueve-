@@ -1,0 +1,35 @@
+package com.mueve.app.autenticacion.usuario.command.shared.domain;
+
+import com.mueve.app.autenticacion.shared.domain.vo.ApellidoUsuarioVO;
+import com.mueve.app.autenticacion.shared.domain.vo.CorreoElectronicoVO;
+import com.mueve.app.autenticacion.shared.domain.vo.DocumentoIdentidadVO;
+import com.mueve.app.autenticacion.shared.domain.vo.FechaNacimientoVO;
+import com.mueve.app.autenticacion.shared.domain.vo.NombreUsuarioVO;
+import com.mueve.app.autenticacion.shared.domain.vo.TelefonoVO;
+import com.mueve.app.autenticacion.shared.domain.vo.TipoDocumento;
+import com.mueve.app.shared.domain.identificador.UsuarioId;
+
+import java.time.LocalDate;
+import java.util.concurrent.ThreadLocalRandom;
+
+/**
+ * Object Mother: crea usuarios válidos para las pruebas. Correo y documento son únicos en cada llamada
+ * para que las pruebas de integración no choquen con las restricciones UNIQUE.
+ */
+public final class UsuarioMadre {
+
+    private UsuarioMadre() {
+    }
+
+    public static Usuario unUsuarioNuevo() {
+        long sufijo = ThreadLocalRandom.current().nextLong(1_000_000_000L, 9_999_999_999L);
+        return Usuario.registrar(
+                UsuarioId.nuevo(),
+                NombreUsuarioVO.of("Ana María"),
+                ApellidoUsuarioVO.of("Gómez Pérez"),
+                DocumentoIdentidadVO.of(TipoDocumento.CEDULA_CIUDADANIA, String.valueOf(sufijo)),
+                CorreoElectronicoVO.of("ana." + sufijo + "@mueve.com"),
+                TelefonoVO.of("+573001234567"),
+                FechaNacimientoVO.of(LocalDate.of(1995, 4, 12)));
+    }
+}
