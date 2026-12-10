@@ -17,6 +17,7 @@ back/target/
 # ---------- Entorno / secretos ----------
 .env
 *.log
+dd-java-agent.jar
 
 # ---------- SO ----------
 .DS_Store
