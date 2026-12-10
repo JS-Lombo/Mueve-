@@ -1,17 +1,20 @@
 <?xml version="1.0" encoding="UTF-8"?>
+<!--
+  POM agregador de la raíz del repositorio.
+  Permite abrir la carpeta raíz en IntelliJ IDEA y que importe el backend (back/) como módulo Maven.
+-->
 <project xmlns="http://maven.apache.org/POM/4.0.0"
          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
     <modelVersion>4.0.0</modelVersion>
 
-    <groupId>org.example</groupId>
-    <artifactId>m</artifactId>
-    <version>1.0-SNAPSHOT</version>
+    <groupId>com.mueve</groupId>
+    <artifactId>mueve</artifactId>
+    <version>0.0.1-SNAPSHOT</version>
+    <packaging>pom</packaging>
+    <name>mueve</name>
 
-    <properties>
-        <maven.compiler.source>17</maven.compiler.source>
-        <maven.compiler.target>17</maven.compiler.target>
-        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-    </properties>
-
+    <modules>
+        <module>back</module>
+    </modules>
 </project>

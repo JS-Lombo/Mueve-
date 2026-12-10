@@ -1,0 +1,23 @@
+# ---------- IntelliJ IDEA ----------
+# Se versionan solo los archivos compartidos del proyecto (misc, encodings, vcs, codeStyles).
+.idea/*
+!.idea/misc.xml
+!.idea/encodings.xml
+!.idea/vcs.xml
+!.idea/codeStyles/
+*.iml
+*.iws
+*.ipr
+out/
+
+# ---------- Maven ----------
+target/
+back/target/
+
+# ---------- Entorno / secretos ----------
+.env
+*.log
+
+# ---------- SO ----------
+.DS_Store
+Thumbs.db
