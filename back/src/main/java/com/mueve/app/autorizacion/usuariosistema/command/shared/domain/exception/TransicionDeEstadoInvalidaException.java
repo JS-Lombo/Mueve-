@@ -1,0 +1,27 @@
+package com.mueve.app.autorizacion.usuariosistema.command.shared.domain.exception;
+
+import com.mueve.app.autorizacion.usuariosistema.command.shared.domain.EstadoUsuarioSistema;
+import com.mueve.app.shared.domain.exception.ReglaDeNegocioException;
+
+/**
+ * Se intentó un cambio de estado que la máquina de estados del usuario del sistema no permite.
+ */
+public class TransicionDeEstadoInvalidaException extends ReglaDeNegocioException {
+
+    private final String accion;
+    private final EstadoUsuarioSistema estadoActual;
+
+    public TransicionDeEstadoInvalidaException(String accion, EstadoUsuarioSistema estadoActual) {
+        super("No se puede " + accion + " un usuario del sistema en estado " + estadoActual);
+        this.accion = accion;
+        this.estadoActual = estadoActual;
+    }
+
+    public String getAccion() {
+        return accion;
+    }
+
+    public EstadoUsuarioSistema getEstadoActual() {
+        return estadoActual;
+    }
+}
