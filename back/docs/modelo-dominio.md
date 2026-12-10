@@ -47,3 +47,37 @@ Comportamiento: `registrar(...)` (emite `UsuarioRegistrado`), `actualizarNombreC
 
 Unicidad: correo y (tipo, número) de documento tienen `UNIQUE` en BD; el caso de uso de registro
 debe consultar `existeConCorreoElectronico` / `existeConDocumentoIdentidad` antes de guardar.
+
+## `UsuarioSistema` (bounded context `autorizacion`)
+
+La **cuenta de la persona dentro de la aplicación**. Aquí vive el estado (no en `Usuario`), porque
+bloquear o desactivar el acceso no cambia quién es la persona.
+
+```
+ACTIVO ──desactivar()──► DESACTIVADO ──reactivar()──► ACTIVO
+ACTIVO / DESACTIVADO ──bloquear(motivo)──► BLOQUEADO ──desbloquear()──► ACTIVO
+```
+
+- Solo `ACTIVO` puede operar (`puedeOperar()`).
+- Un bloqueo exige `MotivoBloqueoVO` (5–255 caracteres) y solo se levanta con `desbloquear()`: una cuenta
+  bloqueada no se puede reactivar ni desactivar.
+- Invariante (también como `CHECK` en BD): hay motivo **si y solo si** el estado es `BLOQUEADO`.
+- Cada transición emite `EstadoDeUsuarioSistemaCambiado`; una transición no permitida lanza
+  `TransicionDeEstadoInvalidaException`.
+- **Pendiente**: roles y permisos (por definir cuáles existen).
+
+Puerto: `UsuarioSistemaRepositorio`.
+
+## Vehículo: recomendación
+
+La relación 1 a 1 con el vehículo **no debería colgar de `Usuario`**: un cliente es un usuario y no
+tiene vehículo. El vehículo pertenece al **rol de conductor**.
+
+Recomendación: **agregado `Vehiculo` dentro del bounded context `conductor`**, referenciando a
+`ConductorId` (1 a 1 con `UNIQUE`), y `Conductor` referenciando a `UsuarioId`.
+
+- Es su propio agregado (no una entidad dentro de `Conductor`) porque tiene ciclo de vida propio:
+  documentos que vencen (SOAT, revisión técnico-mecánica), verificación, cambio de vehículo.
+- Pasar a un bounded context aparte (`flota`) solo se justifica si aparecen necesidades como vehículos
+  de empresas, un vehículo compartido por varios conductores o gestión de mantenimiento. Al ser un
+  agregado independiente, moverlo después es barato.
