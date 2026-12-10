@@ -25,3 +25,14 @@ Ejemplos:
 1. Crear rama desde `main` (o `develop`).
 2. Hacer commits pequeños y descriptivos.
 3. Abrir un Pull Request hacia `develop` antes de fusionar.
+
+## 5. Definición de terminado (DoD)
+Un cambio está terminado cuando:
+* Respeta la arquitectura descrita en [arquitectura.md](arquitectura.md) (lo verifica `ArquitecturaTest`).
+* Cada caso de uso o consulta nueva trae **pruebas unitarias e integración** ([pruebas.md](pruebas.md)).
+* `.\mvnw.cmd verify` pasa en local y en CI.
+* Si cambia el esquema, incluye la migración Flyway en `db/migration/escritura` o `db/migration/lectura`.
+* La documentación de `back/docs/` está actualizada si cambió alguna convención.
+
+## 6. Autoría
+Los commits se firman con el nombre y correo del autor configurados en git (`git config user.name`).
