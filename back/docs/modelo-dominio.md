@@ -91,6 +91,24 @@ PENDIENTE_VERIFICACION ──aprobar()──► HABILITADO ──suspender(motiv
 
 Puerto: `ConductorRepositorio`.
 
+## `Vehiculo` (bounded context `conductor`)
+
+Agregado propio en 1 a 1 con `Conductor` (`UNIQUE (conductor_id)` + FK, porque es el mismo bounded context).
+
+| Atributo | Value Object | Reglas |
+|---|---|---|
+| `placa` | `PlacaVO` | `ABC123` (automóvil) o `ABC12D`/`ABC12` (moto). Única e inmutable |
+| `tipo` | `TipoVehiculo` | `MOTOCICLETA`, `CARRO`, `CAMIONETA`, `CAMION`. Inmutable |
+| `caracteristicas` | `CaracteristicasVehiculoVO` | marca, línea, color, año del modelo (1970 a año actual + 1), capacidad de carga 1–40 000 kg |
+| `documentacion` | `DocumentacionVehiculoVO` | vencimiento del SOAT y de la revisión técnico-mecánica |
+
+- `registrarPara(conductor, …)` exige que la licencia del conductor permita ese tipo
+  (`VehiculoNoCompatibleConLicenciaException`) y que el formato de la placa corresponda al tipo.
+- `estaEnReglaEn(fecha)`: SOAT y revisión vigentes. `renovarSoat` / `renovarRevisionTecnicoMecanica`
+  exigen una fecha posterior a la actual. `puedeCargar(pesoKg)`.
+
+Puerto: `VehiculoRepositorio`.
+
 Compatibilidad licencia → vehículo (supuesto a validar con negocio):
 
 | Tipo | Categorías |
