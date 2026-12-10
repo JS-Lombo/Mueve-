@@ -38,6 +38,7 @@ cd back; .\mvnw.cmd verify
 ### Documentación
 
 - [Arquitectura](back/docs/arquitectura.md): paquetes, modelo vs. entidad, SOLID, nombres, checklist de caso de uso.
+- [Modelo de dominio](back/docs/modelo-dominio.md): agregados, Value Objects, estados y decisiones.
 - [Persistencia CQRS](back/docs/persistencia-cqrs.md): las dos bases de datos y sus convenciones.
 - [Pruebas](back/docs/pruebas.md): unitarias, integración y arquitectura.
 - [Observabilidad con Datadog](back/docs/observabilidad-datadog.md)

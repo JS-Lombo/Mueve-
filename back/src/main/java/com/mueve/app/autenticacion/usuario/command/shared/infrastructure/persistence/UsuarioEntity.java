@@ -8,13 +8,14 @@ import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
+import java.time.LocalDate;
 import java.util.UUID;
 
 /**
- * Entidad JPA (lado de escritura) de un usuario que se autentica en Mueve.
+ * Entidad JPA (lado de escritura) de una persona usuaria de Mueve.
  *
  * <p>Solo representa la fila de la tabla {@code autenticacion.usuario}; el comportamiento pertenece
- * al modelo de dominio {@code Usuario}, que se traduce a/desde esta entidad en el adaptador de persistencia.
+ * al modelo de dominio {@code Usuario}, que se traduce a/desde esta entidad con {@link UsuarioMapper}.
  */
 @Getter
 @Entity
@@ -25,8 +26,35 @@ public class UsuarioEntity extends EntidadEscrituraBase {
     @Column(name = "nombre", nullable = false, length = 50)
     private String nombre;
 
-    public UsuarioEntity(UUID id, String nombre) {
-        super(id);
+    @Column(name = "apellido", nullable = false, length = 50)
+    private String apellido;
+
+    @Column(name = "tipo_documento", nullable = false, length = 30)
+    private String tipoDocumento;
+
+    @Column(name = "numero_documento", nullable = false, length = 20)
+    private String numeroDocumento;
+
+    @Column(name = "correo_electronico", nullable = false, length = 254)
+    private String correoElectronico;
+
+    @Column(name = "telefono", nullable = false, length = 16)
+    private String telefono;
+
+    @Column(name = "fecha_nacimiento", nullable = false)
+    private LocalDate fechaNacimiento;
+
+    @SuppressWarnings("java:S107") // una fila con muchas columnas: la construye solo el mapper
+    public UsuarioEntity(UUID id, Long version, String nombre, String apellido, String tipoDocumento,
+                         String numeroDocumento, String correoElectronico, String telefono,
+                         LocalDate fechaNacimiento) {
+        super(id, version);
         this.nombre = nombre;
+        this.apellido = apellido;
+        this.tipoDocumento = tipoDocumento;
+        this.numeroDocumento = numeroDocumento;
+        this.correoElectronico = correoElectronico;
+        this.telefono = telefono;
+        this.fechaNacimiento = fechaNacimiento;
     }
 }
