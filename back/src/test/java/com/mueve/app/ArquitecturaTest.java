@@ -1,0 +1,80 @@
+package com.mueve.app;
+
+import com.mueve.app.shared.infrastructure.persistence.escritura.EntidadEscrituraBase;
+import com.mueve.app.shared.infrastructure.persistence.escritura.RepositorioEscritura;
+import com.mueve.app.shared.infrastructure.persistence.lectura.EntidadLecturaBase;
+import com.mueve.app.shared.infrastructure.persistence.lectura.RepositorioLectura;
+import com.tngtech.archunit.core.importer.ImportOption;
+import com.tngtech.archunit.junit.AnalyzeClasses;
+import com.tngtech.archunit.junit.ArchTest;
+import com.tngtech.archunit.lang.ArchRule;
+import jakarta.persistence.Entity;
+
+import static com.tngtech.archunit.base.DescribedPredicate.alwaysTrue;
+import static com.tngtech.archunit.core.domain.JavaClass.Predicates.resideInAPackage;
+import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
+import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
+import static com.tngtech.archunit.library.dependencies.SlicesRuleDefinition.slices;
+
+/**
+ * Reglas de arquitectura (DDD + puertos y adaptadores + CQRS + vertical slices) verificadas en cada build.
+ */
+@AnalyzeClasses(packages = "com.mueve.app", importOptions = ImportOption.DoNotIncludeTests.class)
+class ArquitecturaTest {
+
+    @ArchTest
+    static final ArchRule elDominioNoDependeDeInfraestructuraNiFrameworks = noClasses()
+            .that().resideInAPackage("..domain..")
+            .should().dependOnClassesThat().resideInAnyPackage(
+                    "..infrastructure..", "org.springframework..", "jakarta.persistence..", "org.hibernate..")
+            .allowEmptyShould(true);
+
+    @ArchTest
+    static final ArchRule lasEntidadesJpaVivenEnInfraestructuraDePersistencia = classes()
+            .that().areAnnotatedWith(Entity.class)
+            .should().resideInAPackage("..infrastructure.persistence..");
+
+    @ArchTest
+    static final ArchRule lasEntidadesDeEscrituraVivenEnElLadoDeComandos = classes()
+            .that().areAnnotatedWith(Entity.class).and().areAssignableTo(EntidadEscrituraBase.class)
+            .should().resideInAPackage("..command..");
+
+    @ArchTest
+    static final ArchRule lasVistasDeLecturaVivenEnElLadoDeConsultas = classes()
+            .that().areAnnotatedWith(Entity.class).and().areAssignableTo(EntidadLecturaBase.class)
+            .should().resideInAPackage("..query..");
+
+    @ArchTest
+    static final ArchRule todaEntidadPerteneceAUnLadoDeCqrs = classes()
+            .that().areAnnotatedWith(Entity.class)
+            .should().beAssignableTo(EntidadEscrituraBase.class)
+            .orShould().beAssignableTo(EntidadLecturaBase.class);
+
+    @ArchTest
+    static final ArchRule losRepositoriosDeEscrituraVivenEnElLadoDeComandos = classes()
+            .that().areInterfaces().and().areAssignableTo(RepositorioEscritura.class)
+            .and().doNotHaveFullyQualifiedName(RepositorioEscritura.class.getName())
+            .should().resideInAPackage("..command..infrastructure.persistence..");
+
+    @ArchTest
+    static final ArchRule losRepositoriosDeLecturaVivenEnElLadoDeConsultas = classes()
+            .that().areInterfaces().and().areAssignableTo(RepositorioLectura.class)
+            .and().doNotHaveFullyQualifiedName(RepositorioLectura.class.getName())
+            .should().resideInAPackage("..query..infrastructure.persistence..");
+
+    @ArchTest
+    static final ArchRule lasConsultasNoDependenDelLadoDeComandos = noClasses()
+            .that().resideInAPackage("..query..")
+            .should().dependOnClassesThat().resideInAPackage("..command..");
+
+    @ArchTest
+    static final ArchRule losComandosNoDependenDelLadoDeConsultas = noClasses()
+            .that().resideInAPackage("..command..")
+            .should().dependOnClassesThat().resideInAPackage("..query..");
+
+    @ArchTest
+    static final ArchRule losBoundedContextsNoDependenEntreSi = slices()
+            .matching("com.mueve.app.(*)..")
+            .should().notDependOnEachOther()
+            .ignoreDependency(alwaysTrue(), resideInAPackage("com.mueve.app.shared.."));
+}
