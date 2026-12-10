@@ -1,0 +1,11 @@
+package com.mueve.app.autenticacion.usuario.command.shared.infrastructure.persistence;
+
+import com.mueve.app.shared.infrastructure.persistence.escritura.RepositorioEscritura;
+
+import java.util.UUID;
+
+/**
+ * Repositorio Spring Data de {@link UsuarioEntity} sobre la base de datos de ESCRITURA.
+ */
+public interface UsuarioJpaRepository extends RepositorioEscritura<UsuarioEntity, UUID> {
+}

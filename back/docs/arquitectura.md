@@ -1,0 +1,134 @@
+# Arquitectura del backend de Mueve
+
+El backend combina cinco ideas que se refuerzan entre sí:
+
+| Idea | Qué aporta | Dónde se ve |
+|---|---|---|
+| **DDD** (Domain-Driven Design) | El código se organiza por **bounded contexts** y **agregados** del negocio | `autenticacion`, `autorizacion`, `cliente`, `conductor`, `envios`, `pagos` |
+| **Screaming architecture** | Los nombres de paquetes, clases, métodos y endpoints "gritan" el negocio, no el framework | `envios.envio.command.solicitar`, `SolicitarEnvioHandler`, `solicitarEnvio(...)` |
+| **Vertical slices** | Cada caso de uso / consulta es un paquete autocontenido (controlador + comando + handler) | `command/<caso_de_uso>/`, `query/<consulta>/` |
+| **Puertos y adaptadores** (hexagonal) | El dominio define interfaces (puertos); la infraestructura las implementa (adaptadores) | `command/shared/domain` ↔ `command/shared/infrastructure` |
+| **CQRS** | Escritura y lectura separadas, cada una con **su propia base de datos** PostgreSQL | `..command..` → BD escritura, `..query..` → BD lectura |
+
+## 1. Estructura de paquetes
+
+```
+com.mueve.app
+├── MueveApplication.java                 # arranque (paquete raíz => escanea todo)
+├── shared/                                # Shared kernel transversal
+│   ├── domain/
+│   │   ├── exception/ValorInvalidoException
+│   │   └── vo/Valores                     # utilidades para Value Objects
+│   └── infrastructure/
+│       ├── persistence/                   # configuración CQRS (ver persistencia-cqrs.md)
+│       │   ├── escritura/                 # DataSource, EMF, TM, Flyway, RepositorioEscritura...
+│       │   └── lectura/                   # DataSource, EMF, TM, Flyway, RepositorioLectura...
+│       └── security/
+│
+└── <bounded_context>/                     # p. ej. envios
+    ├── shared/                            # shared kernel DEL contexto (VOs, excepciones del contexto)
+    │   └── domain/...
+    └── <agregado>/                        # p. ej. envio
+        ├── command/                       # ===== LADO DE ESCRITURA =====
+        │   ├── <caso_de_uso>/             # vertical slice, p. ej. solicitar/
+        │   │   ├── SolicitarEnvioController.java     (adaptador de entrada HTTP)
+        │   │   ├── SolicitarEnvioCommand.java        (record inmutable con los datos)
+        │   │   └── SolicitarEnvioHandler.java        (caso de uso, @TransaccionEscritura)
+        │   └── shared/                    # lo que comparten los slices de escritura del agregado
+        │       ├── domain/
+        │       │   ├── Envio.java                      (MODELO con comportamiento)
+        │       │   ├── EnvioRepositorio.java           (PUERTO de salida)
+        │       │   └── vo/, event/, exception/
+        │       └── infrastructure/persistence/
+        │           ├── EnvioEntity.java                (ENTIDAD JPA, sin comportamiento)
+        │           ├── EnvioJpaRepository.java         (Spring Data, extiende RepositorioEscritura)
+        │           ├── EnvioMapper.java                (MapStruct: modelo <-> entidad)
+        │           └── EnvioRepositorioAdapter.java    (ADAPTADOR: implementa EnvioRepositorio)
+        └── query/                         # ===== LADO DE LECTURA =====
+            ├── <consulta>/                # vertical slice, p. ej. consultar_por_id/
+            │   ├── ConsultarEnvioPorIdController.java
+            │   ├── ConsultarEnvioPorIdQuery.java
+            │   └── ConsultarEnvioPorIdHandler.java     (@TransaccionLectura)
+            └── shared/infrastructure/persistence/
+                ├── VistaEnvioEntity.java               (modelo de lectura, @Immutable)
+                └── VistaEnvioJpaRepository.java        (extiende RepositorioLectura: solo lectura)
+```
+
+> Convención de nombres de paquetes: minúsculas y sin guiones bajos cuando sea posible
+> (`usuariosistema`), como exige la convención de Java. Las capas técnicas van en inglés
+> (`domain`, `infrastructure`, `command`, `query`, `shared`) y **todo lo de negocio en español**.
+
+## 2. Modelo vs. entidad
+
+- **Modelo de dominio** (`Envio`): clase con **comportamiento** (`envio.asignarConductor(...)`,
+  `envio.marcarComoEntregado()`), protege sus invariantes y usa Value Objects. No conoce JPA ni Spring.
+- **Entidad JPA** (`EnvioEntity`): solo la forma de la fila en la tabla. Sin lógica de negocio.
+- **Mapper** (MapStruct): traduce modelo ↔ entidad dentro del adaptador.
+
+Así el dominio puede evolucionar sin arrastrar anotaciones de persistencia (y viceversa).
+
+## 3. Flujo de un caso de uso (comando)
+
+```
+HTTP ─► SolicitarEnvioController ─► SolicitarEnvioHandler ─► Envio (modelo) ─► EnvioRepositorio (puerto)
+                                                                                   │
+                                          EnvioRepositorioAdapter (adaptador) ◄────┘
+                                                   │
+                                   EnvioMapper + EnvioJpaRepository ─► BD ESCRITURA
+```
+
+## 4. Flujo de una consulta (query)
+
+```
+HTTP ─► ConsultarEnvioPorIdController ─► ConsultarEnvioPorIdHandler ─► VistaEnvioJpaRepository ─► BD LECTURA
+```
+
+Las consultas **nunca** tocan el modelo de dominio ni la base de escritura.
+
+## 5. Principios SOLID aplicados
+
+| Principio | Cómo se aplica |
+|---|---|
+| **S** – Responsabilidad única | Un handler por caso de uso; controlador, handler, modelo, entidad y mapper son clases distintas |
+| **O** – Abierto/cerrado | Un caso de uso nuevo es un paquete nuevo (`command/<nuevo>/`), sin modificar los existentes |
+| **L** – Sustitución de Liskov | Los adaptadores cumplen exactamente el contrato del puerto; las pruebas unitarias usan dobles del puerto |
+| **I** – Segregación de interfaces | `RepositorioLectura` solo expone lecturas; los puertos son pequeños y específicos del agregado |
+| **D** – Inversión de dependencias | El dominio define los puertos; la infraestructura depende del dominio, nunca al revés |
+
+## 6. Reglas verificadas automáticamente
+
+`src/test/java/com/mueve/app/ArquitecturaTest.java` (ArchUnit) falla el build si:
+
+1. Algo en `..domain..` depende de `..infrastructure..`, Spring, JPA o Hibernate.
+2. Una `@Entity` vive fuera de `..infrastructure.persistence..`.
+3. Una entidad de escritura vive fuera de `..command..` o una vista de lectura fuera de `..query..`.
+4. Una entidad no extiende `EntidadEscrituraBase` ni `EntidadLecturaBase`.
+5. Un repositorio de escritura/lectura está en el lado equivocado.
+6. `query` depende de `command` o viceversa.
+7. Un bounded context depende de otro (solo pueden compartir `com.mueve.app.shared`).
+
+## 7. Screaming architecture: guía de nombres
+
+| Elemento | Patrón | Ejemplo |
+|---|---|---|
+| Paquete de caso de uso | verbo en infinitivo | `command/solicitar`, `command/cancelar` |
+| Comando | `<Verbo><Agregado>Command` | `SolicitarEnvioCommand` |
+| Handler | `<Verbo><Agregado>Handler` | `SolicitarEnvioHandler` |
+| Método del handler | verbo de negocio | `solicitarEnvio(command)` (no `execute`, `process`) |
+| Controlador | `<Verbo><Agregado>Controller` | `SolicitarEnvioController` |
+| Endpoint | recurso de negocio | `POST /envios`, `POST /envios/{id}/cancelacion` |
+| Query | `Consultar<...>Query` | `ConsultarEnvioPorIdQuery` |
+| Variable | sustantivo del dominio | `envioSolicitado`, no `obj`, `data`, `dto1` |
+| Prueba | `debe<Comportamiento>` | `debeRechazarEnvioSinDireccionDeDestino` |
+
+## 8. Cómo agregar un caso de uso (checklist)
+
+1. Crear el paquete `command/<caso_de_uso>/` (o `query/<consulta>/`).
+2. Comando/Query como `record` inmutable con validaciones de entrada.
+3. Comportamiento en el **modelo de dominio**, no en el handler ni en la entidad.
+4. Handler anotado con `@TransaccionEscritura` (o `@TransaccionLectura`) que solo orquesta.
+5. Si hace falta, un puerto nuevo en `domain` y su adaptador en `infrastructure`.
+6. Migración Flyway nueva si cambia el esquema (`db/migration/escritura` o `lectura`).
+7. **Pruebas obligatorias** (ver `pruebas.md`):
+   - Unitaria del modelo y del handler (`*Test.java`, sin Spring, con dobles de los puertos).
+   - Integración del slice completo (`*IT.java`, con Testcontainers).

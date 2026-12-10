@@ -1,4 +1,40 @@
 spring:
   application:
-    name: mueve
+    name: mueve-back
+  jpa:
+    # Evita consultas perezosas durante el render de la respuesta (antipatrón).
+    open-in-view: false
+  threads:
+    virtual:
+      enabled: true
 
+# ---------------------------------------------------------------------------
+# CQRS: dos bases de datos PostgreSQL
+#   - escritura: modelo transaccional (fuente de verdad), lado de comandos
+#   - lectura:   modelos de lectura / vistas, lado de consultas
+# Cada una tiene su DataSource, EntityManagerFactory, TransactionManager y Flyway.
+# ---------------------------------------------------------------------------
+mueve:
+  persistencia:
+    escritura:
+      url: ${MUEVE_DB_ESCRITURA_URL:jdbc:postgresql://localhost:5432/mueve_escritura}
+      usuario: ${MUEVE_DB_ESCRITURA_USUARIO:mueve}
+      contrasena: ${MUEVE_DB_ESCRITURA_CONTRASENA:mueve}
+      pool-maximo: ${MUEVE_DB_ESCRITURA_POOL_MAXIMO:10}
+      mostrar-sql: false
+    lectura:
+      url: ${MUEVE_DB_LECTURA_URL:jdbc:postgresql://localhost:5433/mueve_lectura}
+      usuario: ${MUEVE_DB_LECTURA_USUARIO:mueve}
+      contrasena: ${MUEVE_DB_LECTURA_CONTRASENA:mueve}
+      pool-maximo: ${MUEVE_DB_LECTURA_POOL_MAXIMO:10}
+      mostrar-sql: false
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  endpoint:
+    health:
+      probes:
+        enabled: true

@@ -1,9 +1,43 @@
+# Infraestructura local de Mueve.
+#   docker compose up -d   -> las dos bases de datos (escritura y lectura)
 services:
-  postgres:
-    image: 'postgres:latest'
+
+  # Base de datos de ESCRITURA (lado de comandos de CQRS, fuente de verdad)
+  postgres-escritura:
+    image: postgres:17-alpine
+    container_name: mueve-postgres-escritura
     environment:
-      - 'POSTGRES_DB=mydatabase'
-      - 'POSTGRES_PASSWORD=secret'
-      - 'POSTGRES_USER=myuser'
+      POSTGRES_DB: mueve_escritura
+      POSTGRES_USER: ${MUEVE_DB_ESCRITURA_USUARIO:-mueve}
+      POSTGRES_PASSWORD: ${MUEVE_DB_ESCRITURA_CONTRASENA:-mueve}
     ports:
-      - '5432'
+      - "5432:5432"
+    volumes:
+      - postgres-escritura:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # Base de datos de LECTURA (lado de consultas de CQRS, vistas desnormalizadas)
+  postgres-lectura:
+    image: postgres:17-alpine
+    container_name: mueve-postgres-lectura
+    environment:
+      POSTGRES_DB: mueve_lectura
+      POSTGRES_USER: ${MUEVE_DB_LECTURA_USUARIO:-mueve}
+      POSTGRES_PASSWORD: ${MUEVE_DB_LECTURA_CONTRASENA:-mueve}
+    ports:
+      - "5433:5432"
+    volumes:
+      - postgres-lectura:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  postgres-escritura:
+  postgres-lectura:
