@@ -1,0 +1,15 @@
+# Perfil "datadog": activa el envío de métricas al Datadog Agent y los logs en JSON
+# (el agente correlaciona logs con trazas usando dd.trace_id / dd.span_id del MDC).
+management:
+  statsd:
+    metrics:
+      export:
+        enabled: true
+        flavor: datadog
+        host: ${DD_AGENT_HOST:localhost}
+        port: ${DD_DOGSTATSD_PORT:8125}
+
+logging:
+  structured:
+    format:
+      console: logstash
