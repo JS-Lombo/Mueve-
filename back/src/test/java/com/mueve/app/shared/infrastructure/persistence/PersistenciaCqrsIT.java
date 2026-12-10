@@ -25,11 +25,11 @@ class PersistenciaCqrsIT extends PruebaIntegracion {
 
     private static final Set<String> ENTIDADES_ESCRITURA = Set.of(
             "UsuarioEntity", "UsuarioSistemaEntity", "ClienteEntity",
-            "ConductorEntity", "EnvioEntity", "PagoEntity");
+            "ConductorEntity", "VehiculoEntity", "EnvioEntity", "PagoEntity");
 
     private static final Set<String> ENTIDADES_LECTURA = Set.of(
             "VistaUsuarioEntity", "VistaUsuarioSistemaEntity", "VistaClienteEntity",
-            "VistaConductorEntity", "VistaEnvioEntity", "VistaPagoEntity");
+            "VistaConductorEntity", "VistaVehiculoEntity", "VistaEnvioEntity", "VistaPagoEntity");
 
     @Autowired
     private ApplicationContext contexto;
