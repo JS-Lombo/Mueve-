@@ -92,10 +92,15 @@
 			<optional>true</optional>
 		</dependency>
 
-		<!-- ============ Observabilidad ============ -->
+		<!-- ============ Observabilidad (Datadog) ============ -->
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
 			<artifactId>spring-boot-starter-actuator</artifactId>
+		</dependency>
+		<!-- Métricas Micrometer -> DogStatsD del Datadog Agent -->
+		<dependency>
+			<groupId>io.micrometer</groupId>
+			<artifactId>micrometer-registry-statsd</artifactId>
 		</dependency>
 
 		<!-- ============ Pruebas ============ -->

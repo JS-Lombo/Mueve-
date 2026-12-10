@@ -43,7 +43,16 @@ public abstract class EntidadEscrituraBase {
     private Instant actualizadoEn;
 
     protected EntidadEscrituraBase(UUID id) {
+        this(id, null);
+    }
+
+    /**
+     * @param version {@code null} para una fila nueva; la versión cargada para actualizar una existente
+     *                (Hibernate la usa para el bloqueo optimista).
+     */
+    protected EntidadEscrituraBase(UUID id, Long version) {
         this.id = Objects.requireNonNull(id, "id");
+        this.version = version;
     }
 
     @Override

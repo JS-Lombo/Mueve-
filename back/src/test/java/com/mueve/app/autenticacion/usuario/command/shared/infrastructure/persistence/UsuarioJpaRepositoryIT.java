@@ -1,5 +1,7 @@
 package com.mueve.app.autenticacion.usuario.command.shared.infrastructure.persistence;
 
+import com.mueve.app.autenticacion.usuario.command.shared.domain.Usuario;
+import com.mueve.app.autenticacion.usuario.command.shared.domain.UsuarioMadre;
 import com.mueve.app.shared.infrastructure.persistence.lectura.PersistenciaLecturaConfig;
 import com.mueve.app.soporte.PruebaIntegracion;
 import org.junit.jupiter.api.Test;
@@ -8,7 +10,6 @@ import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.jdbc.core.JdbcTemplate;
 
 import javax.sql.DataSource;
-import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -18,17 +19,19 @@ class UsuarioJpaRepositoryIT extends PruebaIntegracion {
     private UsuarioJpaRepository usuarioJpaRepository;
 
     @Autowired
+    private UsuarioMapper usuarioMapper;
+
+    @Autowired
     @Qualifier(PersistenciaLecturaConfig.DATA_SOURCE)
     private DataSource lecturaDataSource;
 
     @Test
-    void debeGuardarYRecuperarUnUsuarioEnLaBaseDeEscritura() {
-        UUID id = UUID.randomUUID();
+    void debeGuardarConAuditoriaEnLaBaseDeEscritura() {
+        Usuario usuario = UsuarioMadre.unUsuarioNuevo();
 
-        usuarioJpaRepository.saveAndFlush(new UsuarioEntity(id, "Ana María"));
+        usuarioJpaRepository.saveAndFlush(usuarioMapper.aEntidad(usuario));
 
-        UsuarioEntity guardado = usuarioJpaRepository.findById(id).orElseThrow();
-        assertThat(guardado.getNombre()).isEqualTo("Ana María");
+        UsuarioEntity guardado = usuarioJpaRepository.findById(usuario.getId().valor()).orElseThrow();
         assertThat(guardado.getVersion()).isZero();
         assertThat(guardado.getCreadoEn()).isNotNull();
         assertThat(guardado.getActualizadoEn()).isNotNull();
@@ -36,12 +39,12 @@ class UsuarioJpaRepositoryIT extends PruebaIntegracion {
 
     @Test
     void elUsuarioGuardadoNoSeEscribeEnLaBaseDeLectura() {
-        UUID id = UUID.randomUUID();
+        Usuario usuario = UsuarioMadre.unUsuarioNuevo();
 
-        usuarioJpaRepository.saveAndFlush(new UsuarioEntity(id, "Carlos"));
+        usuarioJpaRepository.saveAndFlush(usuarioMapper.aEntidad(usuario));
 
         Integer filasEnLectura = new JdbcTemplate(lecturaDataSource).queryForObject(
-                "SELECT COUNT(*) FROM autenticacion.vista_usuario WHERE id = ?", Integer.class, id);
+                "SELECT COUNT(*) FROM autenticacion.vista_usuario WHERE id = ?", Integer.class, usuario.getId().valor());
         assertThat(filasEnLectura).isZero();
     }
 }

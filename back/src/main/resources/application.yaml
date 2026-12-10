@@ -29,6 +29,11 @@ mueve:
       pool-maximo: ${MUEVE_DB_LECTURA_POOL_MAXIMO:10}
       mostrar-sql: false
 
+# ---------------------------------------------------------------------------
+# Observabilidad (Datadog). Las métricas se envían por DogStatsD al Datadog Agent
+# solo con el perfil "datadog" (ver application-datadog.yaml). Las trazas APM las
+# genera dd-java-agent (ver docs/observabilidad-datadog.md).
+# ---------------------------------------------------------------------------
 management:
   endpoints:
     web:
@@ -38,3 +43,12 @@ management:
     health:
       probes:
         enabled: true
+  metrics:
+    tags:
+      service: ${DD_SERVICE:mueve-back}
+      env: ${DD_ENV:local}
+      version: ${DD_VERSION:0.0.1-SNAPSHOT}
+  statsd:
+    metrics:
+      export:
+        enabled: false

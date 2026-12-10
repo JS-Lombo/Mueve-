@@ -1,0 +1,138 @@
+# Modelo de dominio
+
+## Mapa de contextos (actual)
+
+```
+ autenticacion                 autorizacion                    conductor           
+┌──────────────────┐   1 : 1  ┌──────────────────────┐        ┌──────────────────┐  1 : 1  ┌──────────┐
+│ Usuario (persona)│◄─────────│ UsuarioSistema       │        │ Conductor        │◄────────│ Vehiculo │
+│  UsuarioId       │ usuarioId│  estado, permisos    │        │  usuarioId       │         └──────────┘
+└──────────────────┘          └──────────────────────┘        └──────────────────┘
+        ▲                                                             │ usuarioId
+        └─────────────────────────────────────────────────────────────┘
+```
+
+Regla: **los agregados se referencian por identidad, nunca por objeto**. `UsuarioId` vive en el
+shared kernel (`com.mueve.app.shared.domain.identificador`) para que otros contextos lo usen sin
+depender de `autenticacion`. Entre bounded contexts no hay claves foráneas: la relación 1 a 1 la
+garantiza una restricción `UNIQUE` en la columna `usuario_id`, más la validación del caso de uso.
+
+## Bloques compartidos (`shared.domain`)
+
+| Tipo | Para qué |
+|---|---|
+| `RaizDeAgregado` | Base de los agregados: acumula eventos de dominio (`extraerEventos()`) y guarda la `version` de concurrencia optimista (`null` = nuevo) |
+| `EventoDeDominio` | Contrato de los eventos (`ocurridoEn()`); se publicarán con outbox para alimentar la base de lectura |
+| `ValorInvalidoException` | Dato mal formado (lo lanzan los Value Objects) |
+| `ReglaDeNegocioException` | Regla de negocio violada (p. ej. transición de estado no permitida) |
+| `Valores` | Normalización de textos y `requerido(campo, valor)` |
+
+## `Usuario` (bounded context `autenticacion`)
+
+La **persona** que usa Mueve, sin decidir si es cliente o conductor.
+
+| Atributo | Value Object | Reglas |
+|---|---|---|
+| `id` | `UsuarioId` | UUID obligatorio |
+| `nombre` | `NombreUsuarioVO` | 2–50 caracteres, letras, espacios, `'`, `.`, `-` |
+| `apellido` | `ApellidoUsuarioVO` | mismas reglas que el nombre |
+| `documentoIdentidad` | `DocumentoIdentidadVO` (`TipoDocumento` + número) | 5–20 caracteres sin puntos ni guiones; CC y TI solo dígitos; CE y pasaporte alfanuméricos. **Inmutable** |
+| `correoElectronico` | `CorreoElectronicoVO` | formato válido, máx. 254, en minúsculas. **Único** |
+| `telefono` | `TelefonoVO` | E.164: `+` opcional y 7–15 dígitos |
+| `fechaNacimiento` | `FechaNacimientoVO` | no futura, máx. 120 años. **Inmutable** |
+
+Comportamiento: `registrar(...)` (emite `UsuarioRegistrado`), `actualizarNombreCompleto`,
+`cambiarCorreoElectronico` (emite `CorreoElectronicoDeUsuarioCambiado` si cambia), `cambiarTelefono`,
+`nombreCompleto()`, `edadEn(fecha)`. Puerto: `UsuarioRepositorio`.
+
+Unicidad: correo y (tipo, número) de documento tienen `UNIQUE` en BD; el caso de uso de registro
+debe consultar `existeConCorreoElectronico` / `existeConDocumentoIdentidad` antes de guardar.
+
+## `UsuarioSistema` (bounded context `autorizacion`)
+
+La **cuenta de la persona dentro de la aplicación**. Aquí vive el estado (no en `Usuario`), porque
+bloquear o desactivar el acceso no cambia quién es la persona.
+
+```
+ACTIVO ──desactivar()──► DESACTIVADO ──reactivar()──► ACTIVO
+ACTIVO / DESACTIVADO ──bloquear(motivo)──► BLOQUEADO ──desbloquear()──► ACTIVO
+```
+
+- Solo `ACTIVO` puede operar (`puedeOperar()`).
+- Un bloqueo exige `MotivoBloqueoVO` (5–255 caracteres) y solo se levanta con `desbloquear()`: una cuenta
+  bloqueada no se puede reactivar ni desactivar.
+- Invariante (también como `CHECK` en BD): hay motivo **si y solo si** el estado es `BLOQUEADO`.
+- Cada transición emite `EstadoDeUsuarioSistemaCambiado`; una transición no permitida lanza
+  `TransicionDeEstadoInvalidaException`.
+- **Pendiente**: roles y permisos (por definir cuáles existen).
+
+Puerto: `UsuarioSistemaRepositorio`.
+
+## `Conductor` (bounded context `conductor`)
+
+El **rol de conductor** de una persona: referencia a `UsuarioId` (1 a 1, `UNIQUE (usuario_id)`).
+`ConductorId` vive en el shared kernel porque `envios` lo referenciará.
+
+| Atributo | Value Object | Reglas |
+|---|---|---|
+| `licencia` | `LicenciaConduccionVO` | número de 5–20 dígitos (único), una o más `CategoriaLicencia` (A1…C3), fecha de vencimiento |
+| `estado` | `EstadoConductor` | ver máquina de estados |
+| `motivoSuspension` | `MotivoSuspensionVO` | solo si está `SUSPENDIDO` (también `CHECK` en BD) |
+
+```
+PENDIENTE_VERIFICACION ──aprobar()──► HABILITADO ──suspender(motivo)──► SUSPENDIDO ──rehabilitar()──► HABILITADO
+```
+
+- `puedeRealizarEnviosEn(fecha)`: `HABILITADO` **y** licencia vigente ese día.
+- `puedeConducir(tipoVehiculo)`: alguna categoría de la licencia lo permite.
+- `renovarLicencia(nueva)`: el nuevo vencimiento debe ser posterior (`RenovacionDeDocumentoInvalidaException`).
+- La mayoría de edad del conductor depende de la fecha de nacimiento, que vive en `Usuario` (otro bounded
+  context): la validará el caso de uso de registro consultando un puerto, no el modelo.
+
+Puerto: `ConductorRepositorio`.
+
+## `Vehiculo` (bounded context `conductor`)
+
+Agregado propio en 1 a 1 con `Conductor` (`UNIQUE (conductor_id)` + FK, porque es el mismo bounded context).
+
+| Atributo | Value Object | Reglas |
+|---|---|---|
+| `placa` | `PlacaVO` | `ABC123` (automóvil) o `ABC12D`/`ABC12` (moto). Única e inmutable |
+| `tipo` | `TipoVehiculo` | `MOTOCICLETA`, `CARRO`, `CAMIONETA`, `CAMION`. Inmutable |
+| `caracteristicas` | `CaracteristicasVehiculoVO` | marca, línea, color, año del modelo (1970 a año actual + 1), capacidad de carga 1–40 000 kg |
+| `documentacion` | `DocumentacionVehiculoVO` | vencimiento del SOAT y de la revisión técnico-mecánica |
+
+- `registrarPara(conductor, …)` exige que la licencia del conductor permita ese tipo
+  (`VehiculoNoCompatibleConLicenciaException`) y que el formato de la placa corresponda al tipo.
+- `estaEnReglaEn(fecha)`: SOAT y revisión vigentes. `renovarSoat` / `renovarRevisionTecnicoMecanica`
+  exigen una fecha posterior a la actual. `puedeCargar(pesoKg)`.
+
+Puerto: `VehiculoRepositorio`.
+
+Compatibilidad licencia → vehículo (supuesto a validar con negocio):
+
+| Tipo | Categorías |
+|---|---|
+| Motocicleta | A1, A2 |
+| Carro, camioneta | B1, C1 |
+| Camión | B2, B3, C2, C3 |
+
+### Pendiente de definir
+
+- Cambio de vehículo de un conductor (hoy la relación 1 a 1 impide registrar un segundo vehículo).
+- Vehículos nuevos exentos de revisión técnico-mecánica (hoy la fecha es obligatoria).
+- Si los envíos exigen licencia de servicio público (categorías C).
+
+## Vehículo: por qué en `conductor`
+
+La relación 1 a 1 con el vehículo **no debería colgar de `Usuario`**: un cliente es un usuario y no
+tiene vehículo. El vehículo pertenece al **rol de conductor**.
+
+Recomendación: **agregado `Vehiculo` dentro del bounded context `conductor`**, referenciando a
+`ConductorId` (1 a 1 con `UNIQUE`), y `Conductor` referenciando a `UsuarioId`.
+
+- Es su propio agregado (no una entidad dentro de `Conductor`) porque tiene ciclo de vida propio:
+  documentos que vencen (SOAT, revisión técnico-mecánica), verificación, cambio de vehículo.
+- Pasar a un bounded context aparte (`flota`) solo se justifica si aparecen necesidades como vehículos
+  de empresas, un vehículo compartido por varios conductores o gestión de mantenimiento. Al ser un
+  agregado independiente, moverlo después es barato.

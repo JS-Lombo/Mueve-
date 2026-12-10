@@ -47,4 +47,12 @@ class ValoresTest {
                 .isInstanceOf(ValorInvalidoException.class)
                 .hasMessage("campo: no puede superar 5 caracteres");
     }
+
+    @Test
+    void requeridoDevuelveElValorOExigeQueNoSeaNulo() {
+        assertThat(Valores.requerido("campo", "x")).isEqualTo("x");
+        assertThatThrownBy(() -> Valores.requerido("campo", null))
+                .isInstanceOf(ValorInvalidoException.class)
+                .hasMessage("campo: es obligatorio");
+    }
 }
