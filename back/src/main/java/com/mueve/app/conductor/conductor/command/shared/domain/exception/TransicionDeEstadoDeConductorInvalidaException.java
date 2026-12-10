@@ -1,0 +1,21 @@
+package com.mueve.app.conductor.conductor.command.shared.domain.exception;
+
+import com.mueve.app.conductor.conductor.command.shared.domain.EstadoConductor;
+import com.mueve.app.shared.domain.exception.ReglaDeNegocioException;
+
+/**
+ * Se intentó un cambio de estado que la máquina de estados del conductor no permite.
+ */
+public class TransicionDeEstadoDeConductorInvalidaException extends ReglaDeNegocioException {
+
+    private final EstadoConductor estadoActual;
+
+    public TransicionDeEstadoDeConductorInvalidaException(String accion, EstadoConductor estadoActual) {
+        super("No se puede " + accion + " un conductor en estado " + estadoActual);
+        this.estadoActual = estadoActual;
+    }
+
+    public EstadoConductor getEstadoActual() {
+        return estadoActual;
+    }
+}

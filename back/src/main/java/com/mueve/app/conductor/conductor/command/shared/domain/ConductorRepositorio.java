@@ -1,0 +1,20 @@
+package com.mueve.app.conductor.conductor.command.shared.domain;
+
+import com.mueve.app.shared.domain.identificador.ConductorId;
+import com.mueve.app.shared.domain.identificador.UsuarioId;
+
+import java.util.Optional;
+
+/**
+ * Puerto de salida: persistencia del agregado {@link Conductor}.
+ */
+public interface ConductorRepositorio {
+
+    void guardar(Conductor conductor);
+
+    Optional<Conductor> buscarPorId(ConductorId id);
+
+    Optional<Conductor> buscarPorUsuarioId(UsuarioId usuarioId);
+
+    boolean existeParaUsuario(UsuarioId usuarioId);
+}
