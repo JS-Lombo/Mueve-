@@ -18,9 +18,9 @@ import org.springframework.stereotype.Component;
  * y aquí queda explícito qué columna corresponde a cada VO.
  */
 @Component
-public class UsuarioMapper {
+class UsuarioMapper {
 
-    public UsuarioEntity aEntidad(Usuario usuario) {
+    UsuarioEntity aEntidad(Usuario usuario) {
         return new UsuarioEntity(
                 usuario.getId().valor(),
                 usuario.getVersion(),
@@ -33,7 +33,7 @@ public class UsuarioMapper {
                 usuario.getFechaNacimiento().getValor());
     }
 
-    public Usuario aModelo(UsuarioEntity entidad) {
+    Usuario aModelo(UsuarioEntity entidad) {
         return Usuario.reconstituir(
                 UsuarioId.of(entidad.getId()),
                 entidad.getVersion(),

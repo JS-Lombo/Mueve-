@@ -42,8 +42,8 @@ public class ConductorEntity extends EntidadEscrituraBase {
     private LocalDate vencimientoLicencia;
 
     @SuppressWarnings("java:S107")
-    public ConductorEntity(UUID id, Long version, UUID usuarioId, String estado, String motivoSuspension,
-                           String numeroLicencia, String categoriasLicencia, LocalDate vencimientoLicencia) {
+    ConductorEntity(UUID id, Long version, UUID usuarioId, String estado, String motivoSuspension,
+                    String numeroLicencia, String categoriasLicencia, LocalDate vencimientoLicencia) {
         super(id, version);
         this.usuarioId = usuarioId;
         this.estado = estado;

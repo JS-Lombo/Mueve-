@@ -44,10 +44,9 @@ public class UsuarioEntity extends EntidadEscrituraBase {
     @Column(name = "fecha_nacimiento", nullable = false)
     private LocalDate fechaNacimiento;
 
-    @SuppressWarnings("java:S107") // una fila con muchas columnas: la construye solo el mapper
-    public UsuarioEntity(UUID id, Long version, String nombre, String apellido, String tipoDocumento,
-                         String numeroDocumento, String correoElectronico, String telefono,
-                         LocalDate fechaNacimiento) {
+    UsuarioEntity(UUID id, Long version, String nombre, String apellido, String tipoDocumento,
+                  String numeroDocumento, String correoElectronico, String telefono,
+                  LocalDate fechaNacimiento) {
         super(id, version);
         this.nombre = nombre;
         this.apellido = apellido;

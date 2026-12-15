@@ -13,6 +13,7 @@ import jakarta.persistence.Entity;
 import static com.tngtech.archunit.base.DescribedPredicate.alwaysTrue;
 import static com.tngtech.archunit.core.domain.JavaClass.Predicates.resideInAPackage;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
+import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.constructors;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 import static com.tngtech.archunit.library.dependencies.SlicesRuleDefinition.slices;
 
@@ -49,6 +50,25 @@ class ArquitecturaTest {
             .that().areAnnotatedWith(Entity.class)
             .should().beAssignableTo(EntidadEscrituraBase.class)
             .orShould().beAssignableTo(EntidadLecturaBase.class);
+
+    /**
+     * Solo el mapper de su paquete construye una entidad: nadie fuera de la persistencia puede
+     * armar una fila saltándose el modelo de dominio.
+     */
+    @ArchTest
+    static final ArchRule lasEntidadesJpaNoTienenConstructoresPublicos = constructors()
+            .that().areDeclaredInClassesThat().areAnnotatedWith(Entity.class)
+            .should().notBePublic();
+
+    /**
+     * Los mappers son un detalle del adaptador de persistencia: los usa solo el adaptador de su paquete.
+     */
+    @ArchTest
+    static final ArchRule losMappersDePersistenciaNoSonPublicos = classes()
+            .that().resideInAPackage("..infrastructure.persistence..")
+            .and().haveSimpleNameEndingWith("Mapper")
+            .should().notBePublic()
+            .allowEmptyShould(true);
 
     @ArchTest
     static final ArchRule losRepositoriosDeEscrituraVivenEnElLadoDeComandos = classes()

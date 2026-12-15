@@ -18,11 +18,11 @@ import java.util.stream.Collectors;
  * Traduce el modelo {@link Conductor} a/desde {@link ConductorEntity}.
  */
 @Component
-public class ConductorMapper {
+class ConductorMapper {
 
     private static final String SEPARADOR = ",";
 
-    public ConductorEntity aEntidad(Conductor conductor) {
+    ConductorEntity aEntidad(Conductor conductor) {
         LicenciaConduccionVO licencia = conductor.getLicencia();
         return new ConductorEntity(
                 conductor.getId().valor(),
@@ -35,7 +35,7 @@ public class ConductorMapper {
                 licencia.getFechaVencimiento());
     }
 
-    public Conductor aModelo(ConductorEntity entidad) {
+    Conductor aModelo(ConductorEntity entidad) {
         Set<CategoriaLicencia> categorias = Arrays.stream(entidad.getCategoriasLicencia().split(SEPARADOR))
                 .map(CategoriaLicencia::valueOf)
                 .collect(Collectors.toCollection(() -> EnumSet.noneOf(CategoriaLicencia.class)));

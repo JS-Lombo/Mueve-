@@ -21,7 +21,7 @@ import java.util.UUID;
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class EnvioEntity extends EntidadEscrituraBase {
 
-    public EnvioEntity(UUID id) {
+    EnvioEntity(UUID id) {
         super(id);
     }
 }

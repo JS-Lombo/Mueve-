@@ -42,7 +42,7 @@ com.mueve.app
         │       └── infrastructure/persistence/
         │           ├── EnvioEntity.java                (ENTIDAD JPA, sin comportamiento)
         │           ├── EnvioJpaRepository.java         (Spring Data, extiende RepositorioEscritura)
-        │           ├── EnvioMapper.java                (MapStruct: modelo <-> entidad)
+        │           ├── EnvioMapper.java                (modelo <-> entidad, de paquete)
         │           └── EnvioRepositorioAdapter.java    (ADAPTADOR: implementa EnvioRepositorio)
         └── query/                         # ===== LADO DE LECTURA =====
             ├── <consulta>/                # vertical slice, p. ej. consultar_por_id/
@@ -63,7 +63,11 @@ com.mueve.app
 - **Modelo de dominio** (`Envio`): clase con **comportamiento** (`envio.asignarConductor(...)`,
   `envio.marcarComoEntregado()`), protege sus invariantes y usa Value Objects. No conoce JPA ni Spring.
 - **Entidad JPA** (`EnvioEntity`): solo la forma de la fila en la tabla. Sin lógica de negocio.
-- **Mapper** (MapStruct): traduce modelo ↔ entidad dentro del adaptador.
+  Su constructor es **de paquete**: solo la construye el mapper de su mismo paquete.
+- **Mapper**: traduce modelo ↔ entidad dentro del adaptador. Es una clase **de paquete**;
+  lo único público del paquete de persistencia es el adaptador que implementa el puerto del dominio.
+
+`ArquitecturaTest` hace fallar el build si una entidad tiene un constructor público o un mapper es público.
 
 Así el dominio puede evolucionar sin arrastrar anotaciones de persistencia (y viceversa).
 

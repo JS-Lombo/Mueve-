@@ -32,7 +32,7 @@ public class UsuarioSistemaEntity extends EntidadEscrituraBase {
     @Column(name = "motivo_bloqueo", length = 255)
     private String motivoBloqueo;
 
-    public UsuarioSistemaEntity(UUID id, Long version, UUID usuarioId, String estado, String motivoBloqueo) {
+    UsuarioSistemaEntity(UUID id, Long version, UUID usuarioId, String estado, String motivoBloqueo) {
         super(id, version);
         this.usuarioId = usuarioId;
         this.estado = estado;
