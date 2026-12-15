@@ -1,13 +1,29 @@
 package com.mueve.app.autorizacion.usuariosistema.command.shared.domain;
 
+import com.mueve.app.autorizacion.rol.command.shared.domain.Rol;
+import com.mueve.app.autorizacion.shared.domain.Permiso;
+import com.mueve.app.autorizacion.shared.domain.identificador.RolId;
+import com.mueve.app.autorizacion.shared.domain.vo.DescripcionRolVO;
 import com.mueve.app.autorizacion.shared.domain.vo.MotivoBloqueoVO;
+import com.mueve.app.autorizacion.shared.domain.vo.NombreRolVO;
 import com.mueve.app.autorizacion.usuariosistema.command.shared.domain.evento.EstadoDeUsuarioSistemaCambiado;
+import com.mueve.app.autorizacion.usuariosistema.command.shared.domain.evento.RolAsignadoAUsuarioSistema;
+import com.mueve.app.autorizacion.usuariosistema.command.shared.domain.evento.RolRetiradoDeUsuarioSistema;
 import com.mueve.app.autorizacion.usuariosistema.command.shared.domain.evento.UsuarioSistemaCreado;
 import com.mueve.app.autorizacion.usuariosistema.command.shared.domain.exception.TransicionDeEstadoInvalidaException;
+import com.mueve.app.autorizacion.usuariosistema.command.shared.domain.exception.UsuarioSistemaSinRolesException;
 import com.mueve.app.shared.domain.exception.ValorInvalidoException;
 import com.mueve.app.shared.domain.identificador.UsuarioId;
 import org.junit.jupiter.api.Test;
 
+import java.util.Arrays;
+import java.util.List;
+import java.util.Set;
+
+import static com.mueve.app.autorizacion.shared.domain.Permiso.ENVIO_CONSULTAR;
+import static com.mueve.app.autorizacion.shared.domain.Permiso.ENVIO_CREAR;
+import static com.mueve.app.autorizacion.shared.domain.Permiso.PAGO_REEMBOLSAR;
+import static com.mueve.app.autorizacion.shared.domain.Permiso.USUARIO_BLOQUEAR;
 import static com.mueve.app.autorizacion.usuariosistema.command.shared.domain.EstadoUsuarioSistema.ACTIVO;
 import static com.mueve.app.autorizacion.usuariosistema.command.shared.domain.EstadoUsuarioSistema.BLOQUEADO;
 import static com.mueve.app.autorizacion.usuariosistema.command.shared.domain.EstadoUsuarioSistema.DESACTIVADO;
@@ -17,9 +33,17 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class UsuarioSistemaTest {
 
     private static final MotivoBloqueoVO MOTIVO = MotivoBloqueoVO.of("Suplantación de identidad");
+    private static final Rol CLIENTE = rol("CLIENTE", ENVIO_CREAR, ENVIO_CONSULTAR);
+    private static final Rol SOPORTE = rol("SOPORTE", ENVIO_CONSULTAR, USUARIO_BLOQUEAR);
+    private static final Rol FINANZAS = rol("FINANZAS", PAGO_REEMBOLSAR);
+
+    private static Rol rol(String nombre, Permiso... permisos) {
+        return Rol.crear(RolId.nuevo(), NombreRolVO.of(nombre), DescripcionRolVO.of("Rol " + nombre),
+                Arrays.asList(permisos));
+    }
 
     private static UsuarioSistema unUsuarioSistemaActivo() {
-        UsuarioSistema usuarioSistema = UsuarioSistema.crearPara(UsuarioSistemaId.nuevo(), UsuarioId.nuevo());
+        UsuarioSistema usuarioSistema = UsuarioSistema.crearPara(UsuarioSistemaId.nuevo(), UsuarioId.nuevo(), Set.of(CLIENTE.getId()));
         usuarioSistema.extraerEventos();
         return usuarioSistema;
     }
@@ -28,7 +52,7 @@ class UsuarioSistemaTest {
     void naceActivoYPuedeOperar() {
         UsuarioId usuarioId = UsuarioId.nuevo();
 
-        UsuarioSistema usuarioSistema = UsuarioSistema.crearPara(UsuarioSistemaId.nuevo(), usuarioId);
+        UsuarioSistema usuarioSistema = UsuarioSistema.crearPara(UsuarioSistemaId.nuevo(), usuarioId, Set.of(CLIENTE.getId()));
 
         assertThat(usuarioSistema.getEstado()).isEqualTo(ACTIVO);
         assertThat(usuarioSistema.puedeOperar()).isTrue();
@@ -36,7 +60,10 @@ class UsuarioSistemaTest {
         assertThat(usuarioSistema.extraerEventos())
                 .singleElement()
                 .isInstanceOfSatisfying(UsuarioSistemaCreado.class,
-                        evento -> assertThat(evento.usuarioId()).isEqualTo(usuarioId.valor()));
+                        evento -> {
+                            assertThat(evento.usuarioId()).isEqualTo(usuarioId.valor());
+                            assertThat(evento.rolesIds()).containsExactly(CLIENTE.getId().valor());
+                        });
     }
 
     @Test
@@ -124,9 +151,120 @@ class UsuarioSistemaTest {
 
     @Test
     void reconstituirExigeMotivoSoloSiEstaBloqueado() {
-        assertThatThrownBy(() -> UsuarioSistema.reconstituir(UsuarioSistemaId.nuevo(), 0L, UsuarioId.nuevo(), BLOQUEADO, null))
+        assertThatThrownBy(() -> UsuarioSistema.reconstituir(UsuarioSistemaId.nuevo(), 0L, UsuarioId.nuevo(), BLOQUEADO, null, Set.of(CLIENTE.getId())))
                 .isInstanceOf(ValorInvalidoException.class);
-        assertThatThrownBy(() -> UsuarioSistema.reconstituir(UsuarioSistemaId.nuevo(), 0L, UsuarioId.nuevo(), ACTIVO, MOTIVO))
+        assertThatThrownBy(() -> UsuarioSistema.reconstituir(UsuarioSistemaId.nuevo(), 0L, UsuarioId.nuevo(), ACTIVO, MOTIVO, Set.of(CLIENTE.getId())))
                 .isInstanceOf(ValorInvalidoException.class);
+    }
+
+    // ---- Roles y permisos ----
+
+    @Test
+    void noSePuedeCrearSinRoles() {
+        assertThatThrownBy(() -> UsuarioSistema.crearPara(UsuarioSistemaId.nuevo(), UsuarioId.nuevo(), Set.of()))
+                .isInstanceOf(ValorInvalidoException.class);
+        assertThatThrownBy(() -> UsuarioSistema.crearPara(UsuarioSistemaId.nuevo(), UsuarioId.nuevo(),
+                Arrays.asList(CLIENTE.getId(), null)))
+                .isInstanceOf(ValorInvalidoException.class);
+    }
+
+    @Test
+    void asignarUnRolNuevoEmiteEvento() {
+        UsuarioSistema usuarioSistema = unUsuarioSistemaActivo();
+
+        usuarioSistema.asignarRol(SOPORTE.getId());
+
+        assertThat(usuarioSistema.getRoles()).containsExactlyInAnyOrder(CLIENTE.getId(), SOPORTE.getId());
+        assertThat(usuarioSistema.tieneRol(SOPORTE.getId())).isTrue();
+        assertThat(usuarioSistema.extraerEventos())
+                .singleElement()
+                .isInstanceOfSatisfying(RolAsignadoAUsuarioSistema.class,
+                        evento -> assertThat(evento.rolId()).isEqualTo(SOPORTE.getId().valor()));
+    }
+
+    @Test
+    void asignarUnRolQueYaTieneNoCambiaNada() {
+        UsuarioSistema usuarioSistema = unUsuarioSistemaActivo();
+
+        usuarioSistema.asignarRol(CLIENTE.getId());
+
+        assertThat(usuarioSistema.getRoles()).containsExactly(CLIENTE.getId());
+        assertThat(usuarioSistema.extraerEventos()).isEmpty();
+    }
+
+    @Test
+    void retirarUnRolEmiteEvento() {
+        UsuarioSistema usuarioSistema = unUsuarioSistemaActivo();
+        usuarioSistema.asignarRol(SOPORTE.getId());
+        usuarioSistema.extraerEventos();
+
+        usuarioSistema.retirarRol(CLIENTE.getId());
+
+        assertThat(usuarioSistema.getRoles()).containsExactly(SOPORTE.getId());
+        assertThat(usuarioSistema.extraerEventos())
+                .singleElement()
+                .isInstanceOfSatisfying(RolRetiradoDeUsuarioSistema.class,
+                        evento -> assertThat(evento.rolId()).isEqualTo(CLIENTE.getId().valor()));
+    }
+
+    @Test
+    void retirarUnRolQueNoTieneNoCambiaNada() {
+        UsuarioSistema usuarioSistema = unUsuarioSistemaActivo();
+
+        usuarioSistema.retirarRol(SOPORTE.getId());
+
+        assertThat(usuarioSistema.getRoles()).containsExactly(CLIENTE.getId());
+        assertThat(usuarioSistema.extraerEventos()).isEmpty();
+    }
+
+    @Test
+    void noSePuedeRetirarElUltimoRol() {
+        UsuarioSistema usuarioSistema = unUsuarioSistemaActivo();
+
+        assertThatThrownBy(() -> usuarioSistema.retirarRol(CLIENTE.getId()))
+                .isInstanceOf(UsuarioSistemaSinRolesException.class);
+        assertThat(usuarioSistema.getRoles()).containsExactly(CLIENTE.getId());
+    }
+
+    @Test
+    void susPermisosSonLaUnionDeLosDeSusRoles() {
+        UsuarioSistema usuarioSistema = unUsuarioSistemaActivo();
+        usuarioSistema.asignarRol(SOPORTE.getId());
+
+        assertThat(usuarioSistema.permisos(List.of(CLIENTE, SOPORTE)))
+                .containsExactlyInAnyOrder(ENVIO_CREAR, ENVIO_CONSULTAR, USUARIO_BLOQUEAR);
+    }
+
+    @Test
+    void losRolesCargadosQueNoTieneNoLeDanPermisos() {
+        UsuarioSistema usuarioSistema = unUsuarioSistemaActivo();
+
+        assertThat(usuarioSistema.permisos(List.of(CLIENTE, FINANZAS))).doesNotContain(PAGO_REEMBOLSAR);
+        assertThat(usuarioSistema.puede(PAGO_REEMBOLSAR, List.of(CLIENTE, FINANZAS))).isFalse();
+    }
+
+    @Test
+    void puedeRealizarUnaAccionSiEstaActivoYTieneElPermiso() {
+        UsuarioSistema usuarioSistema = unUsuarioSistemaActivo();
+
+        assertThat(usuarioSistema.puede(ENVIO_CREAR, List.of(CLIENTE))).isTrue();
+        assertThat(usuarioSistema.puede(USUARIO_BLOQUEAR, List.of(CLIENTE))).isFalse();
+    }
+
+    @Test
+    void unaCuentaQueNoPuedeOperarNoTienePermisoParaNada() {
+        UsuarioSistema usuarioSistema = unUsuarioSistemaActivo();
+        usuarioSistema.bloquear(MOTIVO);
+
+        assertThat(usuarioSistema.permisos(List.of(CLIENTE))).contains(ENVIO_CREAR);
+        assertThat(usuarioSistema.puede(ENVIO_CREAR, List.of(CLIENTE))).isFalse();
+    }
+
+    @Test
+    void losRolesExpuestosNoSePuedenModificarDesdeFuera() {
+        UsuarioSistema usuarioSistema = unUsuarioSistemaActivo();
+
+        assertThatThrownBy(() -> usuarioSistema.getRoles().add(SOPORTE.getId()))
+                .isInstanceOf(UnsupportedOperationException.class);
     }
 }

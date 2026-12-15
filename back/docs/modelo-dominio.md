@@ -6,7 +6,7 @@
  autenticacion                 autorizacion                    conductor           
 ┌──────────────────┐   1 : 1  ┌──────────────────────┐        ┌──────────────────┐  1 : 1  ┌──────────┐
 │ Usuario (persona)│◄─────────│ UsuarioSistema       │        │ Conductor        │◄────────│ Vehiculo │
-│  UsuarioId       │ usuarioId│  estado, permisos    │        │  usuarioId       │         └──────────┘
+│  UsuarioId       │ usuarioId│  estado, roles       │        │  usuarioId       │         └──────────┘
 └──────────────────┘          └──────────────────────┘        └──────────────────┘
         ▲                                                             │ usuarioId
         └─────────────────────────────────────────────────────────────┘
@@ -64,7 +64,14 @@ ACTIVO / DESACTIVADO ──bloquear(motivo)──► BLOQUEADO ──desbloquear
 - Invariante (también como `CHECK` en BD): hay motivo **si y solo si** el estado es `BLOQUEADO`.
 - Cada transición emite `EstadoDeUsuarioSistemaCambiado`; una transición no permitida lanza
   `TransicionDeEstadoInvalidaException`.
-- **Pendiente**: roles y permisos (por definir cuáles existen).
+- **Roles**: la cuenta tiene **al menos un** `RolId` (referencia por identidad al agregado `Rol`).
+  `asignarRol` emite `RolAsignadoAUsuarioSistema` si no lo tenía; `retirarRol` emite
+  `RolRetiradoDeUsuarioSistema` si lo tenía, y retirar el último lanza `UsuarioSistemaSinRolesException`.
+- **Permisos**: `permisos(rolesCargados)` es la unión de los permisos de sus roles (los roles cargados que la
+  cuenta no tiene se ignoran). `puede(permiso, rolesCargados)` exige además que la cuenta pueda operar: una
+  cuenta desactivada o bloqueada no puede nada aunque sus roles conserven los permisos.
+- Persistencia de los roles: `autorizacion.usuario_sistema_rol`, con clave foránea a `rol` (mismo bounded
+  context): no se puede asignar un rol inexistente ni borrar uno que tenga cuentas.
 
 Puerto: `UsuarioSistemaRepositorio`.
 
