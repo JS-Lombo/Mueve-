@@ -13,9 +13,9 @@ import org.springframework.stereotype.Component;
  * Traduce el modelo {@link Vehiculo} a/desde {@link VehiculoEntity}.
  */
 @Component
-public class VehiculoMapper {
+class VehiculoMapper {
 
-    public VehiculoEntity aEntidad(Vehiculo vehiculo) {
+    VehiculoEntity aEntidad(Vehiculo vehiculo) {
         CaracteristicasVehiculoVO caracteristicas = vehiculo.getCaracteristicas();
         DocumentacionVehiculoVO documentacion = vehiculo.getDocumentacion();
         return new VehiculoEntity(
@@ -33,7 +33,7 @@ public class VehiculoMapper {
                 documentacion.getVencimientoRevisionTecnicoMecanica());
     }
 
-    public Vehiculo aModelo(VehiculoEntity entidad) {
+    Vehiculo aModelo(VehiculoEntity entidad) {
         return Vehiculo.reconstituir(
                 VehiculoId.of(entidad.getId()),
                 entidad.getVersion(),

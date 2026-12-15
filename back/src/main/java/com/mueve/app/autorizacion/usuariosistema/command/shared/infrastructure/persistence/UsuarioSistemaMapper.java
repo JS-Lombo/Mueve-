@@ -11,9 +11,9 @@ import org.springframework.stereotype.Component;
  * Traduce el modelo {@link UsuarioSistema} a/desde {@link UsuarioSistemaEntity}.
  */
 @Component
-public class UsuarioSistemaMapper {
+class UsuarioSistemaMapper {
 
-    public UsuarioSistemaEntity aEntidad(UsuarioSistema usuarioSistema) {
+    UsuarioSistemaEntity aEntidad(UsuarioSistema usuarioSistema) {
         return new UsuarioSistemaEntity(
                 usuarioSistema.getId().valor(),
                 usuarioSistema.getVersion(),
@@ -22,7 +22,7 @@ public class UsuarioSistemaMapper {
                 usuarioSistema.getMotivoBloqueo().map(MotivoBloqueoVO::getValor).orElse(null));
     }
 
-    public UsuarioSistema aModelo(UsuarioSistemaEntity entidad) {
+    UsuarioSistema aModelo(UsuarioSistemaEntity entidad) {
         return UsuarioSistema.reconstituir(
                 UsuarioSistemaId.of(entidad.getId()),
                 entidad.getVersion(),

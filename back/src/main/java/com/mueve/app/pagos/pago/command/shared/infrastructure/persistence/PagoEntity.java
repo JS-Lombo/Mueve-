@@ -21,7 +21,7 @@ import java.util.UUID;
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class PagoEntity extends EntidadEscrituraBase {
 
-    public PagoEntity(UUID id) {
+    PagoEntity(UUID id) {
         super(id);
     }
 }

@@ -52,9 +52,9 @@ public class VehiculoEntity extends EntidadEscrituraBase {
     private LocalDate vencimientoRevisionTecnicoMecanica;
 
     @SuppressWarnings("java:S107")
-    public VehiculoEntity(UUID id, Long version, UUID conductorId, String placa, String tipo, String marca,
-                          String linea, String color, Integer anioModelo, Integer capacidadCargaKg,
-                          LocalDate vencimientoSoat, LocalDate vencimientoRevisionTecnicoMecanica) {
+    VehiculoEntity(UUID id, Long version, UUID conductorId, String placa, String tipo, String marca,
+                   String linea, String color, Integer anioModelo, Integer capacidadCargaKg,
+                   LocalDate vencimientoSoat, LocalDate vencimientoRevisionTecnicoMecanica) {
         super(id, version);
         this.conductorId = conductorId;
         this.placa = placa;
