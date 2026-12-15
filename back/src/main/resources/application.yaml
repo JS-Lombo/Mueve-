@@ -17,7 +17,7 @@ spring:
 mueve:
   persistencia:
     escritura:
-      url: ${MUEVE_DB_ESCRITURA_URL:jdbc:postgresql://localhost:5432/mueve_escritura}
+      url: ${MUEVE_DB_ESCRITURA_URL:jdbc:postgresql://localhost:5434/mueve_escritura}
       usuario: ${MUEVE_DB_ESCRITURA_USUARIO:mueve}
       contrasena: ${MUEVE_DB_ESCRITURA_CONTRASENA:mueve}
       pool-maximo: ${MUEVE_DB_ESCRITURA_POOL_MAXIMO:10}

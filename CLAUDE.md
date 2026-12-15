@@ -15,4 +15,4 @@ Backend en `back/` (Spring Boot 4.2, Java 21). Leer `back/docs/arquitectura.md` 
 ## Comandos
 - `cd back; .\mvnw.cmd test`: unitarias + arquitectura.
 - `cd back; .\mvnw.cmd verify`: todo, incluida integración (requiere Docker).
-- `cd back; docker compose up -d`: PostgreSQL de escritura (5432) y lectura (5433).
+- `cd back; docker compose up -d`: PostgreSQL de escritura (5434) y lectura (5433).

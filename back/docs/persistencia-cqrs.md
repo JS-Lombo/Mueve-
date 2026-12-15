@@ -2,13 +2,16 @@
 
 | | Escritura (comandos) | Lectura (consultas) |
 |---|---|---|
-| Base de datos | `mueve_escritura` (puerto local 5432) | `mueve_lectura` (puerto local 5433) |
+| Base de datos | `mueve_escritura` (puerto local 5434) | `mueve_lectura` (puerto local 5433) |
 | Propósito | Modelo transaccional, **fuente de verdad** | Vistas desnormalizadas, optimizadas para consultar |
 | Entidades | `@Entity` en paquetes `..command..`, extienden `EntidadEscrituraBase` | `@Entity @Immutable` en paquetes `..query..`, extienden `EntidadLecturaBase` |
 | Repositorios | extienden `RepositorioEscritura<T, ID>` (JpaRepository completo) | extienden `RepositorioLectura<T, ID>` (solo lecturas) |
 | Transacciones | `@TransaccionEscritura` | `@TransaccionLectura` (readOnly) |
 | Migraciones | `src/main/resources/db/migration/escritura` | `src/main/resources/db/migration/lectura` |
 | Configuración | `PersistenciaEscrituraConfig` (**@Primary**) | `PersistenciaLecturaConfig` |
+
+> La base de escritura usa el puerto **5434** (no el 5432 por defecto) para no chocar con un PostgreSQL
+> instalado en Windows, que suele ocupar el 5432. Dentro del contenedor sigue siendo el 5432.
 
 ## Cómo se decide a qué base va cada cosa
 
@@ -52,7 +55,7 @@ Hasta entonces, la consistencia entre bases es eventual por diseño.
 mueve:
   persistencia:
     escritura:
-      url: ${MUEVE_DB_ESCRITURA_URL:jdbc:postgresql://localhost:5432/mueve_escritura}
+      url: ${MUEVE_DB_ESCRITURA_URL:jdbc:postgresql://localhost:5434/mueve_escritura}
       usuario: ${MUEVE_DB_ESCRITURA_USUARIO:mueve}
       contrasena: ${MUEVE_DB_ESCRITURA_CONTRASENA:mueve}
       pool-maximo: 10
