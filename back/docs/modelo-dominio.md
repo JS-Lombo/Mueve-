@@ -68,6 +68,32 @@ ACTIVO / DESACTIVADO ──bloquear(motivo)──► BLOQUEADO ──desbloquear
 
 Puerto: `UsuarioSistemaRepositorio`.
 
+## `Rol` y `Permiso` (bounded context `autorizacion`)
+
+Control de acceso por roles (RBAC): los permisos se asignan **solo a roles**, y una cuenta tiene los
+permisos de sus roles.
+
+- **`Permiso`** es un `enum` en `autorizacion.shared.domain`. El catálogo es fijo en el código porque un
+  permiso solo tiene efecto si algún caso de uso o endpoint lo comprueba. Catálogo inicial (supuesto, a
+  validar): `USUARIO_CONSULTAR`, `USUARIO_DESACTIVAR`, `USUARIO_BLOQUEAR`, `ROL_GESTIONAR`, `ROL_ASIGNAR`,
+  `CONDUCTOR_HABILITAR`, `ENVIO_CREAR`, `ENVIO_CONSULTAR`, `ENVIO_ASIGNAR_CONDUCTOR`,
+  `ENVIO_ACTUALIZAR_ESTADO`, `PAGO_CONSULTAR`, `PAGO_REEMBOLSAR`.
+- **`Rol`** es un agregado: los roles se crean y se les agregan o quitan permisos en ejecución.
+
+| Atributo | Value Object | Reglas |
+|---|---|---|
+| `id` | `RolId` (kernel de `autorizacion`) | UUID obligatorio |
+| `nombre` | `NombreRolVO` | 3–50 caracteres; se normaliza como código (`conductor líder` → `CONDUCTOR_LIDER`). **Único e inmutable** |
+| `descripcion` | `DescripcionRolVO` | 5–255 caracteres |
+| `permisos` | `Set<Permiso>` | **Al menos uno** siempre |
+
+Comportamiento: `crear(...)` (emite `RolCreado`), `agregarPermiso` (emite `PermisoAgregadoARol` si no lo
+tenía), `quitarPermiso` (emite `PermisoQuitadoDeRol` si lo tenía; quitar el último lanza
+`RolSinPermisosException`), `cambiarDescripcion`, `tienePermiso`. Puerto: `RolRepositorio`.
+
+Persistencia: `autorizacion.rol` (`UNIQUE (nombre)`) y `autorizacion.rol_permiso`. Los permisos no llevan
+`CHECK` en la base para que agregar uno al `enum` no exija una migración.
+
 ## `Conductor` (bounded context `conductor`)
 
 El **rol de conductor** de una persona: referencia a `UsuarioId` (1 a 1, `UNIQUE (usuario_id)`).
