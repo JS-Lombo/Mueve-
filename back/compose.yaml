@@ -12,7 +12,7 @@ services:
       POSTGRES_USER: ${MUEVE_DB_ESCRITURA_USUARIO:-mueve}
       POSTGRES_PASSWORD: ${MUEVE_DB_ESCRITURA_CONTRASENA:-mueve}
     ports:
-      - "5432:5432"
+      - "5434:5432"
     volumes:
       - postgres-escritura:/var/lib/postgresql/data
     healthcheck:
