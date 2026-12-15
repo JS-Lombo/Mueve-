@@ -1,15 +1,28 @@
 package com.mueve.app.autorizacion.usuariosistema.command.shared.infrastructure.persistence;
 
+import com.mueve.app.autorizacion.rol.command.shared.domain.Rol;
+import com.mueve.app.autorizacion.rol.command.shared.domain.RolRepositorio;
+import com.mueve.app.autorizacion.shared.domain.Permiso;
+import com.mueve.app.autorizacion.shared.domain.identificador.RolId;
+import com.mueve.app.autorizacion.shared.domain.vo.DescripcionRolVO;
 import com.mueve.app.autorizacion.shared.domain.vo.MotivoBloqueoVO;
+import com.mueve.app.autorizacion.shared.domain.vo.NombreRolVO;
 import com.mueve.app.autorizacion.usuariosistema.command.shared.domain.EstadoUsuarioSistema;
 import com.mueve.app.autorizacion.usuariosistema.command.shared.domain.UsuarioSistema;
 import com.mueve.app.autorizacion.usuariosistema.command.shared.domain.UsuarioSistemaId;
 import com.mueve.app.autorizacion.usuariosistema.command.shared.domain.UsuarioSistemaRepositorio;
 import com.mueve.app.shared.domain.identificador.UsuarioId;
 import com.mueve.app.soporte.PruebaIntegracion;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataIntegrityViolationException;
+
+import java.util.Set;
+import java.util.UUID;
+
+import static com.mueve.app.autorizacion.shared.domain.Permiso.ENVIO_CREAR;
+import static com.mueve.app.autorizacion.shared.domain.Permiso.USUARIO_BLOQUEAR;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -19,16 +32,40 @@ class UsuarioSistemaRepositorioAdapterIT extends PruebaIntegracion {
     @Autowired
     private UsuarioSistemaRepositorio usuarioSistemaRepositorio;
 
+    @Autowired
+    private RolRepositorio rolRepositorio;
+
+    private Rol cliente;
+    private Rol soporte;
+
+    @BeforeEach
+    void crearRoles() {
+        cliente = rolNuevo(ENVIO_CREAR);
+        soporte = rolNuevo(USUARIO_BLOQUEAR);
+    }
+
+    private Rol rolNuevo(Permiso permiso) {
+        Rol rol = Rol.crear(RolId.nuevo(), NombreRolVO.of("ROL_" + UUID.randomUUID().toString().substring(0, 8)),
+                DescripcionRolVO.of("Rol de prueba de integración"), Set.of(permiso));
+        rolRepositorio.guardar(rol);
+        return rol;
+    }
+
+    private UsuarioSistema cuentaNuevaPara(UsuarioId usuarioId) {
+        return UsuarioSistema.crearPara(UsuarioSistemaId.nuevo(), usuarioId, Set.of(cliente.getId()));
+    }
+
     @Test
     void debeGuardarYBuscarPorIdYPorUsuario() {
         UsuarioId usuarioId = UsuarioId.nuevo();
-        UsuarioSistema usuarioSistema = UsuarioSistema.crearPara(UsuarioSistemaId.nuevo(), usuarioId);
+        UsuarioSistema usuarioSistema = cuentaNuevaPara(usuarioId);
 
         usuarioSistemaRepositorio.guardar(usuarioSistema);
 
         UsuarioSistema porId = usuarioSistemaRepositorio.buscarPorId(usuarioSistema.getId()).orElseThrow();
         assertThat(porId.getUsuarioId()).isEqualTo(usuarioId);
         assertThat(porId.getEstado()).isEqualTo(EstadoUsuarioSistema.ACTIVO);
+        assertThat(porId.getRoles()).containsExactly(cliente.getId());
         assertThat(usuarioSistemaRepositorio.buscarPorUsuarioId(usuarioId)).isPresent();
         assertThat(usuarioSistemaRepositorio.existeParaUsuario(usuarioId)).isTrue();
         assertThat(usuarioSistemaRepositorio.existeParaUsuario(UsuarioId.nuevo())).isFalse();
@@ -36,7 +73,7 @@ class UsuarioSistemaRepositorioAdapterIT extends PruebaIntegracion {
 
     @Test
     void debePersistirElBloqueoConSuMotivoYElDesbloqueo() {
-        UsuarioSistema usuarioSistema = UsuarioSistema.crearPara(UsuarioSistemaId.nuevo(), UsuarioId.nuevo());
+        UsuarioSistema usuarioSistema = cuentaNuevaPara(UsuarioId.nuevo());
         usuarioSistemaRepositorio.guardar(usuarioSistema);
 
         UsuarioSistema cargado = usuarioSistemaRepositorio.buscarPorId(usuarioSistema.getId()).orElseThrow();
@@ -59,9 +96,35 @@ class UsuarioSistemaRepositorioAdapterIT extends PruebaIntegracion {
     @Test
     void unUsuarioNoPuedeTenerDosCuentasEnLaAplicacion() {
         UsuarioId usuarioId = UsuarioId.nuevo();
-        usuarioSistemaRepositorio.guardar(UsuarioSistema.crearPara(UsuarioSistemaId.nuevo(), usuarioId));
+        usuarioSistemaRepositorio.guardar(cuentaNuevaPara(usuarioId));
 
-        assertThatThrownBy(() -> usuarioSistemaRepositorio.guardar(UsuarioSistema.crearPara(UsuarioSistemaId.nuevo(), usuarioId)))
+        assertThatThrownBy(() -> usuarioSistemaRepositorio.guardar(cuentaNuevaPara(usuarioId)))
+                .isInstanceOf(DataIntegrityViolationException.class);
+    }
+
+    @Test
+    void debePersistirLosRolesAsignadosYRetirados() {
+        UsuarioSistema usuarioSistema = cuentaNuevaPara(UsuarioId.nuevo());
+        usuarioSistemaRepositorio.guardar(usuarioSistema);
+
+        UsuarioSistema cargado = usuarioSistemaRepositorio.buscarPorId(usuarioSistema.getId()).orElseThrow();
+        cargado.asignarRol(soporte.getId());
+        cargado.retirarRol(cliente.getId());
+        usuarioSistemaRepositorio.guardar(cargado);
+
+        UsuarioSistema actualizado = usuarioSistemaRepositorio.buscarPorId(usuarioSistema.getId()).orElseThrow();
+        assertThat(actualizado.getRoles()).containsExactly(soporte.getId());
+        assertThat(actualizado.getVersion()).isEqualTo(1L);
+        assertThat(actualizado.puede(USUARIO_BLOQUEAR, rolRepositorio.buscarPorIds(actualizado.getRoles()))).isTrue();
+        assertThat(actualizado.puede(ENVIO_CREAR, rolRepositorio.buscarPorIds(actualizado.getRoles()))).isFalse();
+    }
+
+    @Test
+    void noSePuedeAsignarUnRolQueNoExiste() {
+        UsuarioSistema usuarioSistema = UsuarioSistema.crearPara(UsuarioSistemaId.nuevo(), UsuarioId.nuevo(),
+                Set.of(RolId.nuevo()));
+
+        assertThatThrownBy(() -> usuarioSistemaRepositorio.guardar(usuarioSistema))
                 .isInstanceOf(DataIntegrityViolationException.class);
     }
 }
