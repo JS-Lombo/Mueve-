@@ -24,11 +24,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 class PersistenciaCqrsIT extends PruebaIntegracion {
 
     private static final Set<String> ENTIDADES_ESCRITURA = Set.of(
-            "UsuarioEntity", "UsuarioSistemaEntity", "ClienteEntity",
+            "UsuarioEntity", "UsuarioSistemaEntity", "RolEntity", "ClienteEntity",
             "ConductorEntity", "VehiculoEntity", "EnvioEntity", "PagoEntity");
 
     private static final Set<String> ENTIDADES_LECTURA = Set.of(
-            "VistaUsuarioEntity", "VistaUsuarioSistemaEntity", "VistaClienteEntity",
+            "VistaUsuarioEntity", "VistaUsuarioSistemaEntity", "VistaRolEntity", "VistaClienteEntity",
             "VistaConductorEntity", "VistaVehiculoEntity", "VistaEnvioEntity", "VistaPagoEntity");
 
     @Autowired
