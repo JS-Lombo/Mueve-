@@ -1,5 +1,6 @@
 package com.mueve.app.conductor.shared.domain.exception;
 
+import com.mueve.app.shared.domain.errorcode.CodigoError;
 import com.mueve.app.shared.domain.exception.ReglaDeNegocioException;
 
 /**
@@ -9,6 +10,6 @@ import com.mueve.app.shared.domain.exception.ReglaDeNegocioException;
 public class RenovacionDeDocumentoInvalidaException extends ReglaDeNegocioException {
 
     public RenovacionDeDocumentoInvalidaException(String documento) {
-        super("La nueva fecha de vencimiento de " + documento + " debe ser posterior a la actual");
+        super(CodigoError.RENOVACION_DE_DOCUMENTO_INVALIDA, "La nueva fecha de vencimiento de " + documento + " debe ser posterior a la actual");
     }
 }

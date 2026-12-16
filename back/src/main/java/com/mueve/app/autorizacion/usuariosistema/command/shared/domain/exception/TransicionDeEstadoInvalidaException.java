@@ -1,6 +1,7 @@
 package com.mueve.app.autorizacion.usuariosistema.command.shared.domain.exception;
 
 import com.mueve.app.autorizacion.usuariosistema.command.shared.domain.EstadoUsuarioSistema;
+import com.mueve.app.shared.domain.errorcode.CodigoError;
 import com.mueve.app.shared.domain.exception.ReglaDeNegocioException;
 
 /**
@@ -12,7 +13,7 @@ public class TransicionDeEstadoInvalidaException extends ReglaDeNegocioException
     private final EstadoUsuarioSistema estadoActual;
 
     public TransicionDeEstadoInvalidaException(String accion, EstadoUsuarioSistema estadoActual) {
-        super("No se puede " + accion + " un usuario del sistema en estado " + estadoActual);
+        super(CodigoError.TRANSICION_DE_ESTADO_DE_USUARIO_SISTEMA_INVALIDA, "No se puede " + accion + " un usuario del sistema en estado " + estadoActual);
         this.accion = accion;
         this.estadoActual = estadoActual;
     }

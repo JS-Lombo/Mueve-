@@ -1,6 +1,7 @@
 package com.mueve.app.conductor.conductor.command.shared.domain.exception;
 
 import com.mueve.app.conductor.conductor.command.shared.domain.EstadoConductor;
+import com.mueve.app.shared.domain.errorcode.CodigoError;
 import com.mueve.app.shared.domain.exception.ReglaDeNegocioException;
 
 /**
@@ -11,7 +12,7 @@ public class TransicionDeEstadoDeConductorInvalidaException extends ReglaDeNegoc
     private final EstadoConductor estadoActual;
 
     public TransicionDeEstadoDeConductorInvalidaException(String accion, EstadoConductor estadoActual) {
-        super("No se puede " + accion + " un conductor en estado " + estadoActual);
+        super(CodigoError.TRANSICION_DE_ESTADO_DE_CONDUCTOR_INVALIDA, "No se puede " + accion + " un conductor en estado " + estadoActual);
         this.estadoActual = estadoActual;
     }
 
