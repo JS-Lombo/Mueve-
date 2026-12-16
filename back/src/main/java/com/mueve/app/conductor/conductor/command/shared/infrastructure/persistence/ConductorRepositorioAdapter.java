@@ -2,6 +2,8 @@ package com.mueve.app.conductor.conductor.command.shared.infrastructure.persiste
 
 import com.mueve.app.conductor.conductor.command.shared.domain.Conductor;
 import com.mueve.app.conductor.conductor.command.shared.domain.ConductorRepositorio;
+import com.mueve.app.conductor.shared.domain.vo.CuilVO;
+import com.mueve.app.conductor.shared.domain.vo.DniVO;
 import com.mueve.app.shared.domain.identificador.ConductorId;
 import com.mueve.app.shared.domain.identificador.UsuarioId;
 import org.springframework.stereotype.Component;
@@ -40,5 +42,15 @@ public class ConductorRepositorioAdapter implements ConductorRepositorio {
     @Override
     public boolean existeParaUsuario(UsuarioId usuarioId) {
         return conductorJpaRepository.existsByUsuarioId(usuarioId.valor());
+    }
+
+    @Override
+    public boolean existeConDni(DniVO dni) {
+        return conductorJpaRepository.existsByDni(dni.getValor());
+    }
+
+    @Override
+    public boolean existeConCuil(CuilVO cuil) {
+        return conductorJpaRepository.existsByCuil(cuil.getValor());
     }
 }

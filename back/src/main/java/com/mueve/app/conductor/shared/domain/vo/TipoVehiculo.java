@@ -3,33 +3,36 @@ package com.mueve.app.conductor.shared.domain.vo;
 import java.util.EnumSet;
 import java.util.Set;
 
-import static com.mueve.app.conductor.shared.domain.vo.CategoriaLicencia.A1;
-import static com.mueve.app.conductor.shared.domain.vo.CategoriaLicencia.A2;
-import static com.mueve.app.conductor.shared.domain.vo.CategoriaLicencia.B1;
-import static com.mueve.app.conductor.shared.domain.vo.CategoriaLicencia.B2;
-import static com.mueve.app.conductor.shared.domain.vo.CategoriaLicencia.B3;
-import static com.mueve.app.conductor.shared.domain.vo.CategoriaLicencia.C1;
-import static com.mueve.app.conductor.shared.domain.vo.CategoriaLicencia.C2;
-import static com.mueve.app.conductor.shared.domain.vo.CategoriaLicencia.C3;
+import static com.mueve.app.conductor.shared.domain.vo.ClaseLicencia.A_1_1;
+import static com.mueve.app.conductor.shared.domain.vo.ClaseLicencia.A_1_2;
+import static com.mueve.app.conductor.shared.domain.vo.ClaseLicencia.A_1_3;
+import static com.mueve.app.conductor.shared.domain.vo.ClaseLicencia.A_1_4;
+import static com.mueve.app.conductor.shared.domain.vo.ClaseLicencia.B_1;
+import static com.mueve.app.conductor.shared.domain.vo.ClaseLicencia.B_2;
+import static com.mueve.app.conductor.shared.domain.vo.ClaseLicencia.C_1;
+import static com.mueve.app.conductor.shared.domain.vo.ClaseLicencia.C_2;
+import static com.mueve.app.conductor.shared.domain.vo.ClaseLicencia.C_3;
+import static com.mueve.app.conductor.shared.domain.vo.ClaseLicencia.E_1;
 
 /**
- * Tipos de vehículo y las categorías de licencia que permiten conducirlos.
+ * Tipos de vehículo y las clases de licencia que permiten conducirlos. Las clases C y E también
+ * habilitan los vehículos de la clase B (Ley 24.449, art. 16).
  */
 public enum TipoVehiculo {
 
-    MOTOCICLETA(EnumSet.of(A1, A2)),
-    CARRO(EnumSet.of(B1, C1)),
-    CAMIONETA(EnumSet.of(B1, C1)),
-    CAMION(EnumSet.of(B2, B3, C2, C3));
+    MOTOCICLETA(EnumSet.of(A_1_1, A_1_2, A_1_3, A_1_4)),
+    AUTO(EnumSet.of(B_1, B_2, C_1, C_2, C_3, E_1)),
+    CAMIONETA(EnumSet.of(B_1, B_2, C_1, C_2, C_3, E_1)),
+    CAMION(EnumSet.of(C_1, C_2, C_3, E_1));
 
-    private final Set<CategoriaLicencia> categoriasPermitidas;
+    private final Set<ClaseLicencia> clasesPermitidas;
 
-    TipoVehiculo(Set<CategoriaLicencia> categoriasPermitidas) {
-        this.categoriasPermitidas = categoriasPermitidas;
+    TipoVehiculo(Set<ClaseLicencia> clasesPermitidas) {
+        this.clasesPermitidas = clasesPermitidas;
     }
 
-    public boolean admiteCategoria(CategoriaLicencia categoria) {
-        return categoriasPermitidas.contains(categoria);
+    public boolean admiteClase(ClaseLicencia clase) {
+        return clasesPermitidas.contains(clase);
     }
 
     public boolean esMotocicleta() {

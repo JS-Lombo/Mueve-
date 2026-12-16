@@ -14,7 +14,7 @@ import org.springframework.dao.DataIntegrityViolationException;
 
 import java.time.LocalDate;
 
-import static com.mueve.app.conductor.shared.domain.vo.CategoriaLicencia.B1;
+import static com.mueve.app.conductor.shared.domain.vo.ClaseLicencia.B_1;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -27,7 +27,7 @@ class VehiculoRepositorioAdapterIT extends PruebaIntegracion {
     private ConductorRepositorio conductorRepositorio;
 
     private Conductor unConductorGuardado() {
-        Conductor conductor = ConductorMadre.unConductorHabilitado(B1);
+        Conductor conductor = ConductorMadre.unConductorHabilitado(B_1);
         conductorRepositorio.guardar(conductor);
         return conductor;
     }
@@ -35,7 +35,7 @@ class VehiculoRepositorioAdapterIT extends PruebaIntegracion {
     @Test
     void debeGuardarYRecuperarElVehiculoDeUnConductor() {
         Conductor conductor = unConductorGuardado();
-        Vehiculo vehiculo = VehiculoMadre.unCarroDe(conductor);
+        Vehiculo vehiculo = VehiculoMadre.unAutoDe(conductor);
 
         vehiculoRepositorio.guardar(vehiculo);
 
@@ -50,7 +50,7 @@ class VehiculoRepositorioAdapterIT extends PruebaIntegracion {
 
     @Test
     void debePersistirLaRenovacionDelSoat() {
-        Vehiculo vehiculo = VehiculoMadre.unCarroDe(unConductorGuardado());
+        Vehiculo vehiculo = VehiculoMadre.unAutoDe(unConductorGuardado());
         vehiculoRepositorio.guardar(vehiculo);
 
         Vehiculo cargado = vehiculoRepositorio.buscarPorId(vehiculo.getId()).orElseThrow();
@@ -64,17 +64,17 @@ class VehiculoRepositorioAdapterIT extends PruebaIntegracion {
     @Test
     void unConductorNoPuedeTenerDosVehiculos() {
         Conductor conductor = unConductorGuardado();
-        vehiculoRepositorio.guardar(VehiculoMadre.unCarroDe(conductor));
+        vehiculoRepositorio.guardar(VehiculoMadre.unAutoDe(conductor));
 
-        assertThatThrownBy(() -> vehiculoRepositorio.guardar(VehiculoMadre.unCarroDe(conductor)))
+        assertThatThrownBy(() -> vehiculoRepositorio.guardar(VehiculoMadre.unAutoDe(conductor)))
                 .isInstanceOf(DataIntegrityViolationException.class);
     }
 
     @Test
     void noSePuedeGuardarUnVehiculoDeUnConductorInexistente() {
-        Conductor noGuardado = ConductorMadre.unConductorHabilitado(B1);
+        Conductor noGuardado = ConductorMadre.unConductorHabilitado(B_1);
 
-        assertThatThrownBy(() -> vehiculoRepositorio.guardar(VehiculoMadre.unCarroDe(noGuardado)))
+        assertThatThrownBy(() -> vehiculoRepositorio.guardar(VehiculoMadre.unAutoDe(noGuardado)))
                 .isInstanceOf(DataIntegrityViolationException.class);
         assertThat(vehiculoRepositorio.existeParaConductor(ConductorId.nuevo())).isFalse();
     }

@@ -58,7 +58,7 @@ public final class Vehiculo extends RaizDeAgregado {
         requerido("conductor", conductor);
         requerido("tipoVehiculo", tipo);
         if (!conductor.puedeConducir(tipo)) {
-            throw new VehiculoNoCompatibleConLicenciaException(tipo, conductor.getLicencia().getCategorias());
+            throw new VehiculoNoCompatibleConLicenciaException(tipo, conductor.getLicencia().getClases());
         }
         Vehiculo vehiculo = new Vehiculo(id, null, conductor.getId(), placa, tipo, caracteristicas, documentacion);
         vehiculo.registrarEvento(new VehiculoRegistrado(id.valor(), conductor.getId().valor(), placa.getValor(), Instant.now()));

@@ -1,6 +1,6 @@
 package com.mueve.app.conductor.vehiculo.command.shared.domain.exception;
 
-import com.mueve.app.conductor.shared.domain.vo.CategoriaLicencia;
+import com.mueve.app.conductor.shared.domain.vo.ClaseLicencia;
 import com.mueve.app.conductor.shared.domain.vo.TipoVehiculo;
 import com.mueve.app.shared.domain.exception.ReglaDeNegocioException;
 
@@ -11,7 +11,7 @@ import java.util.Set;
  */
 public class VehiculoNoCompatibleConLicenciaException extends ReglaDeNegocioException {
 
-    public VehiculoNoCompatibleConLicenciaException(TipoVehiculo tipoVehiculo, Set<CategoriaLicencia> categorias) {
-        super("Una licencia con categorías " + categorias + " no permite conducir un vehículo de tipo " + tipoVehiculo);
+    public VehiculoNoCompatibleConLicenciaException(TipoVehiculo tipoVehiculo, Set<ClaseLicencia> clases) {
+        super("Una licencia con clases " + clases + " no permite conducir un vehículo de tipo " + tipoVehiculo);
     }
 }

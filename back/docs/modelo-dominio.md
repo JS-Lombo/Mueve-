@@ -104,11 +104,15 @@ Persistencia: `autorizacion.rol` (`UNIQUE (nombre)`) y `autorizacion.rol_permiso
 ## `Conductor` (bounded context `conductor`)
 
 El **rol de conductor** de una persona: referencia a `UsuarioId` (1 a 1, `UNIQUE (usuario_id)`).
-`ConductorId` vive en el shared kernel porque `envios` lo referenciará.
+`ConductorId` vive en el shared kernel porque `envios` lo referenciará. Su documentación sigue la normativa
+**argentina**.
 
 | Atributo | Value Object | Reglas |
 |---|---|---|
-| `licencia` | `LicenciaConduccionVO` | número de 5–20 dígitos (único), una o más `CategoriaLicencia` (A1…C3), fecha de vencimiento |
+| `dni` | `DniVO` | 7 u 8 dígitos, sin puntos. Único e inmutable |
+| `cuil` | `CuilVO` | 11 dígitos: prefijo 20/23/24/27, el DNI con 8 dígitos y dígito verificador (módulo 11). Debe contener el `dni`. Único e inmutable |
+| `licencia` | `LicenciaConducirVO` | Licencia Nacional de Conducir: número de 5–20 dígitos, una o más `ClaseLicencia` (A.1.1…E.1), fecha de vencimiento |
+| `certificadoAntecedentes` | `CertificadoAntecedentesVO` | Registro Nacional de Reincidencia: número, fecha de emisión (no futura) y si registra antecedentes. Mueve lo acepta **un año** desde su emisión |
 | `estado` | `EstadoConductor` | ver máquina de estados |
 | `motivoSuspension` | `MotivoSuspensionVO` | solo si está `SUSPENDIDO` (también `CHECK` en BD) |
 
@@ -116,13 +120,23 @@ El **rol de conductor** de una persona: referencia a `UsuarioId` (1 a 1, `UNIQUE
 PENDIENTE_VERIFICACION ──aprobar()──► HABILITADO ──suspender(motivo)──► SUSPENDIDO ──rehabilitar()──► HABILITADO
 ```
 
-- `puedeRealizarEnviosEn(fecha)`: `HABILITADO` **y** licencia vigente ese día.
-- `puedeConducir(tipoVehiculo)`: alguna categoría de la licencia lo permite.
-- `renovarLicencia(nueva)`: el nuevo vencimiento debe ser posterior (`RenovacionDeDocumentoInvalidaException`).
+- `aprobar()`: falla con `ConductorConAntecedentesException` si el certificado registra antecedentes.
+- `tieneDocumentacionAlDiaEn(fecha)`: licencia vigente, certificado vigente y sin antecedentes.
+- `puedeRealizarEnviosEn(fecha)`: `HABILITADO` **y** documentación al día ese día.
+- `puedeConducir(tipoVehiculo)`: alguna clase de la licencia lo permite. Las clases C y E también habilitan los
+  vehículos de la clase B (Ley 24.449, art. 16).
+- `renovarLicencia(nueva)` y `actualizarCertificadoAntecedentes(nuevo)`: el nuevo documento debe vencer o
+  haberse emitido después del actual (`RenovacionDeDocumentoInvalidaException`).
 - La mayoría de edad del conductor depende de la fecha de nacimiento, que vive en `Usuario` (otro bounded
   context): la validará el caso de uso de registro consultando un puerto, no el modelo.
 
-Puerto: `ConductorRepositorio`.
+| Tipo de vehículo | Clases que lo habilitan |
+|---|---|
+| `MOTOCICLETA` | A.1.1, A.1.2, A.1.3, A.1.4 |
+| `AUTO`, `CAMIONETA` | B.1, B.2, C.1, C.2, C.3, E.1 |
+| `CAMION` | C.1, C.2, C.3, E.1 |
+
+Puerto: `ConductorRepositorio` (incluye `existeConDni` y `existeConCuil` para el caso de uso de registro).
 
 ## `Vehiculo` (bounded context `conductor`)
 
@@ -131,7 +145,7 @@ Agregado propio en 1 a 1 con `Conductor` (`UNIQUE (conductor_id)` + FK, porque e
 | Atributo | Value Object | Reglas |
 |---|---|---|
 | `placa` | `PlacaVO` | `ABC123` (automóvil) o `ABC12D`/`ABC12` (moto). Única e inmutable |
-| `tipo` | `TipoVehiculo` | `MOTOCICLETA`, `CARRO`, `CAMIONETA`, `CAMION`. Inmutable |
+| `tipo` | `TipoVehiculo` | `MOTOCICLETA`, `AUTO`, `CAMIONETA`, `CAMION`. Inmutable |
 | `caracteristicas` | `CaracteristicasVehiculoVO` | marca, línea, color, año del modelo (1970 a año actual + 1), capacidad de carga 1–40 000 kg |
 | `documentacion` | `DocumentacionVehiculoVO` | vencimiento del SOAT y de la revisión técnico-mecánica |
 

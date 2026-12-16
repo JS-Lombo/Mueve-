@@ -20,7 +20,7 @@ public final class VehiculoMadre {
     private VehiculoMadre() {
     }
 
-    public static PlacaVO unaPlacaDeCarro() {
+    public static PlacaVO unaPlacaDeAuto() {
         ThreadLocalRandom aleatorio = ThreadLocalRandom.current();
         String letras = "" + (char) aleatorio.nextInt('A', 'Z' + 1) + (char) aleatorio.nextInt('A', 'Z' + 1)
                 + (char) aleatorio.nextInt('A', 'Z' + 1);
@@ -35,8 +35,8 @@ public final class VehiculoMadre {
         return DocumentacionVehiculoVO.of(VENCIMIENTO_SOAT, VENCIMIENTO_REVISION);
     }
 
-    public static Vehiculo unCarroDe(Conductor conductor) {
-        return Vehiculo.registrarPara(VehiculoId.nuevo(), conductor, unaPlacaDeCarro(), TipoVehiculo.CARRO,
+    public static Vehiculo unAutoDe(Conductor conductor) {
+        return Vehiculo.registrarPara(VehiculoId.nuevo(), conductor, unaPlacaDeAuto(), TipoVehiculo.AUTO,
                 unasCaracteristicas(), unaDocumentacion());
     }
 }
