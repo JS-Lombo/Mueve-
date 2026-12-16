@@ -28,6 +28,10 @@ mueve:
       contrasena: ${MUEVE_DB_LECTURA_CONTRASENA:mueve}
       pool-maximo: ${MUEVE_DB_LECTURA_POOL_MAXIMO:10}
       mostrar-sql: false
+  # Inicio de sesión con Google: IDs de cliente OAuth de las apps (separados por comas).
+  autenticacion:
+    google:
+      client-ids: ${MUEVE_GOOGLE_CLIENT_IDS:}
 
 # ---------------------------------------------------------------------------
 # Observabilidad (Datadog). Las métricas se envían por DogStatsD al Datadog Agent

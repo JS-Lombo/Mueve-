@@ -1,5 +1,6 @@
 package com.mueve.app;
 
+import com.mueve.app.shared.domain.exception.MueveException;
 import com.mueve.app.shared.infrastructure.persistence.escritura.EntidadEscrituraBase;
 import com.mueve.app.shared.infrastructure.persistence.escritura.RepositorioEscritura;
 import com.mueve.app.shared.infrastructure.persistence.lectura.EntidadLecturaBase;
@@ -97,4 +98,10 @@ class ArquitecturaTest {
             .matching("com.mueve.app.(*)..")
             .should().notDependOnEachOther()
             .ignoreDependency(alwaysTrue(), resideInAPackage("com.mueve.app.shared.."));
+
+    /** Toda excepción del dominio lleva un {@code CodigoError}: el manejador global sabe cómo responderla. */
+    @ArchTest
+    static final ArchRule lasExcepcionesDelDominioExtiendenMueveException = classes()
+            .that().resideInAPackage("..domain..").and().areAssignableTo(RuntimeException.class)
+            .should().beAssignableTo(MueveException.class);
 }
