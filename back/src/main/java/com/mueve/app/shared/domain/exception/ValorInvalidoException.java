@@ -6,7 +6,7 @@ import com.mueve.app.shared.domain.errorcode.CodigoError;
  * Se lanza cuando un valor no cumple las invariantes de un Value Object del dominio.
  * Código {@link CodigoError#VALOR_INVALIDO}; indica además qué campo falló.
  */
-public class ValorInvalidoException extends MueveException {
+public class ValorInvalidoException extends DomainException {
 
     private final String campo;
 
