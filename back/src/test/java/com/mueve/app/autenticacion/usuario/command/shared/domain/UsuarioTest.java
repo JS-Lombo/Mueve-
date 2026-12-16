@@ -2,11 +2,15 @@ package com.mueve.app.autenticacion.usuario.command.shared.domain;
 
 import com.mueve.app.autenticacion.shared.domain.vo.ApellidoUsuarioVO;
 import com.mueve.app.autenticacion.shared.domain.vo.CorreoElectronicoVO;
+import com.mueve.app.autenticacion.shared.domain.vo.IdentificadorGoogleVO;
 import com.mueve.app.autenticacion.shared.domain.vo.NombreUsuarioVO;
 import com.mueve.app.autenticacion.shared.domain.vo.TelefonoVO;
 import com.mueve.app.autenticacion.usuario.command.shared.domain.evento.CorreoElectronicoDeUsuarioCambiado;
 import com.mueve.app.autenticacion.usuario.command.shared.domain.evento.UsuarioRegistrado;
+import com.mueve.app.autenticacion.usuario.command.shared.domain.exception.EdadMinimaNoCumplidaException;
+import com.mueve.app.shared.domain.errorcode.CodigoError;
 import com.mueve.app.shared.domain.exception.ValorInvalidoException;
+
 import org.junit.jupiter.api.Test;
 
 import java.time.LocalDate;
@@ -100,10 +104,45 @@ class UsuarioTest {
 
         Usuario reconstituido = Usuario.reconstituir(original.getId(), 3L, original.getNombre(),
                 original.getApellido(), original.getDocumentoIdentidad(), original.getCorreoElectronico(),
-                original.getTelefono(), original.getFechaNacimiento());
+                original.getTelefono(), original.getFechaNacimiento(), null);
 
         assertThat(reconstituido.esNuevo()).isFalse();
         assertThat(reconstituido.getVersion()).isEqualTo(3L);
         assertThat(reconstituido.extraerEventos()).isEmpty();
+    }
+
+    @Test
+    void alRegistrarseConGoogleConservaLaCuentaYEmiteEvento() {
+        IdentificadorGoogleVO cuentaGoogle = IdentificadorGoogleVO.of("110169484474386276334");
+        LocalDate hoy = LocalDate.of(2026, 12, 16);
+
+        Usuario usuario = UsuarioMadre.unUsuarioConGoogle(cuentaGoogle, LocalDate.of(2008, 12, 16), hoy);
+
+        assertThat(usuario.getCuentaGoogle()).contains(cuentaGoogle);
+        assertThat(usuario.extraerEventos()).singleElement().isInstanceOf(UsuarioRegistrado.class);
+        assertThat(UsuarioMadre.unUsuarioNuevo().getCuentaGoogle()).isEmpty();
+    }
+
+    @Test
+    void paraRegistrarseConGoogleDebeTenerLaEdadMinima() {
+        LocalDate hoy = LocalDate.of(2026, 12, 16);
+        IdentificadorGoogleVO cuentaGoogle = IdentificadorGoogleVO.of("110169484474386276334");
+
+        assertThatThrownBy(() -> UsuarioMadre.unUsuarioConGoogle(cuentaGoogle, LocalDate.of(2008, 12, 17), hoy))
+                .isInstanceOf(EdadMinimaNoCumplidaException.class)
+                .hasMessage("Para registrarse hay que tener al menos 18 años")
+                .extracting("codigo").isEqualTo(CodigoError.EDAD_MINIMA_NO_CUMPLIDA);
+    }
+
+    @Test
+    void reconstituirConservaLaCuentaDeGoogle() {
+        Usuario original = UsuarioMadre.unUsuarioNuevo();
+        IdentificadorGoogleVO cuentaGoogle = IdentificadorGoogleVO.of("123");
+
+        Usuario reconstituido = Usuario.reconstituir(original.getId(), 0L, original.getNombre(),
+                original.getApellido(), original.getDocumentoIdentidad(), original.getCorreoElectronico(),
+                original.getTelefono(), original.getFechaNacimiento(), cuentaGoogle);
+
+        assertThat(reconstituido.getCuentaGoogle()).contains(cuentaGoogle);
     }
 }

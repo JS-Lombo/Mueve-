@@ -4,6 +4,7 @@ import com.mueve.app.autenticacion.shared.domain.vo.ApellidoUsuarioVO;
 import com.mueve.app.autenticacion.shared.domain.vo.CorreoElectronicoVO;
 import com.mueve.app.autenticacion.shared.domain.vo.DocumentoIdentidadVO;
 import com.mueve.app.autenticacion.shared.domain.vo.FechaNacimientoVO;
+import com.mueve.app.autenticacion.shared.domain.vo.IdentificadorGoogleVO;
 import com.mueve.app.autenticacion.shared.domain.vo.NombreUsuarioVO;
 import com.mueve.app.autenticacion.shared.domain.vo.TelefonoVO;
 import com.mueve.app.autenticacion.shared.domain.vo.TipoDocumento;
@@ -31,5 +32,19 @@ public final class UsuarioMadre {
                 CorreoElectronicoVO.of("ana." + sufijo + "@mueve.com"),
                 TelefonoVO.of("+573001234567"),
                 FechaNacimientoVO.of(LocalDate.of(1995, 4, 12)));
+    }
+
+    public static Usuario unUsuarioConGoogle(IdentificadorGoogleVO cuentaGoogle, LocalDate fechaNacimiento, LocalDate hoy) {
+        long sufijo = ThreadLocalRandom.current().nextLong(10_000_000L, 99_999_999L);
+        return Usuario.registrarConGoogle(
+                UsuarioId.nuevo(),
+                cuentaGoogle,
+                NombreUsuarioVO.of("Ana"),
+                ApellidoUsuarioVO.of("Gómez"),
+                DocumentoIdentidadVO.of(TipoDocumento.CEDULA_CIUDADANIA, String.valueOf(sufijo)),
+                CorreoElectronicoVO.of("ana." + sufijo + "@gmail.com"),
+                TelefonoVO.of("+5491123456789"),
+                FechaNacimientoVO.of(fechaNacimiento),
+                hoy);
     }
 }

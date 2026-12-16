@@ -44,9 +44,14 @@ public class UsuarioEntity extends EntidadEscrituraBase {
     @Column(name = "fecha_nacimiento", nullable = false)
     private LocalDate fechaNacimiento;
 
+    /** Identificador ({@code sub}) de la cuenta de Google; nulo si no se registró con Google. */
+    @Column(name = "cuenta_google", unique = true, updatable = false, length = 255)
+    private String cuentaGoogle;
+
+    @SuppressWarnings("java:S107") // una fila con muchas columnas: la construye solo el mapper
     UsuarioEntity(UUID id, Long version, String nombre, String apellido, String tipoDocumento,
                   String numeroDocumento, String correoElectronico, String telefono,
-                  LocalDate fechaNacimiento) {
+                  LocalDate fechaNacimiento, String cuentaGoogle) {
         super(id, version);
         this.nombre = nombre;
         this.apellido = apellido;
@@ -55,5 +60,6 @@ public class UsuarioEntity extends EntidadEscrituraBase {
         this.correoElectronico = correoElectronico;
         this.telefono = telefono;
         this.fechaNacimiento = fechaNacimiento;
+        this.cuentaGoogle = cuentaGoogle;
     }
 }
