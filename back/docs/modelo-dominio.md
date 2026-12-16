@@ -101,6 +101,19 @@ tenía), `quitarPermiso` (emite `PermisoQuitadoDeRol` si lo tenía; quitar el ú
 Persistencia: `autorizacion.rol` (`UNIQUE (nombre)`) y `autorizacion.rol_permiso`. Los permisos no llevan
 `CHECK` en la base para que agregar uno al `enum` no exija una migración.
 
+### Roles iniciales
+
+La migración `V10` crea los roles con los que se registran las personas. **Los asigna el servidor** según la
+app desde la que se registran, nunca un dato que envíe la app:
+
+| Rol | App | Permisos |
+|---|---|---|
+| `CLIENTE` | app de clientes | `ENVIO_CREAR`, `ENVIO_CONSULTAR`, `PAGO_CONSULTAR` |
+| `CONDUCTOR` | app de conductores | `ENVIO_CONSULTAR`, `ENVIO_ACTUALIZAR_ESTADO` |
+
+Un conductor con el rol `CONDUCTOR` solo puede hacer envíos cuando su documentación está aprobada
+(`Conductor.puedeRealizarEnviosEn`). Los permisos de cada rol se pueden cambiar en ejecución.
+
 ## `Conductor` (bounded context `conductor`)
 
 El **rol de conductor** de una persona: referencia a `UsuarioId` (1 a 1, `UNIQUE (usuario_id)`).
