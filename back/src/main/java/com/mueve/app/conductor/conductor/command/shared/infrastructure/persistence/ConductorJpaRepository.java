@@ -13,4 +13,8 @@ public interface ConductorJpaRepository extends RepositorioEscritura<ConductorEn
     Optional<ConductorEntity> findByUsuarioId(UUID usuarioId);
 
     boolean existsByUsuarioId(UUID usuarioId);
+
+    boolean existsByDni(String dni);
+
+    boolean existsByCuil(String cuil);
 }

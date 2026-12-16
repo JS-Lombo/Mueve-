@@ -7,22 +7,23 @@ import lombok.EqualsAndHashCode;
 import java.time.LocalDate;
 import java.util.Collections;
 import java.util.EnumSet;
+import java.util.Objects;
 import java.util.Set;
 import java.util.regex.Pattern;
 
 /**
- * Licencia de conducción: número, categorías que habilita y fecha de vencimiento.
+ * Licencia Nacional de Conducir: número, clases que habilita y fecha de vencimiento.
  */
 @EqualsAndHashCode
-public final class LicenciaConduccionVO {
+public final class LicenciaConducirVO {
 
     private static final Pattern NUMERO = Pattern.compile("^[0-9]{5,20}$");
 
     private final String numero;
-    private final Set<CategoriaLicencia> categorias;
+    private final Set<ClaseLicencia> clases;
     private final LocalDate fechaVencimiento;
 
-    private LicenciaConduccionVO(String numero, Set<CategoriaLicencia> categorias, LocalDate fechaVencimiento) {
+    private LicenciaConducirVO(String numero, Set<ClaseLicencia> clases, LocalDate fechaVencimiento) {
         if (numero == null || numero.isBlank()) {
             throw new ValorInvalidoException("numeroLicencia", "es obligatorio");
         }
@@ -30,21 +31,21 @@ public final class LicenciaConduccionVO {
         if (!NUMERO.matcher(n).matches()) {
             throw new ValorInvalidoException("numeroLicencia", "debe tener entre 5 y 20 dígitos");
         }
-        if (categorias == null || categorias.isEmpty()) {
-            throw new ValorInvalidoException("categoriasLicencia", "debe tener al menos una categoría");
+        if (clases == null || clases.isEmpty() || clases.stream().anyMatch(Objects::isNull)) {
+            throw new ValorInvalidoException("clasesLicencia", "debe tener al menos una clase");
         }
         this.numero = n;
-        this.categorias = Collections.unmodifiableSet(EnumSet.copyOf(categorias));
+        this.clases = Collections.unmodifiableSet(EnumSet.copyOf(clases));
         this.fechaVencimiento = Valores.requerido("vencimientoLicencia", fechaVencimiento);
     }
 
-    public static LicenciaConduccionVO of(String numero, Set<CategoriaLicencia> categorias, LocalDate fechaVencimiento) {
-        return new LicenciaConduccionVO(numero, categorias, fechaVencimiento);
+    public static LicenciaConducirVO of(String numero, Set<ClaseLicencia> clases, LocalDate fechaVencimiento) {
+        return new LicenciaConducirVO(numero, clases, fechaVencimiento);
     }
 
-    /** Si alguna de sus categorías permite conducir ese tipo de vehículo. */
+    /** Si alguna de sus clases permite conducir ese tipo de vehículo. */
     public boolean habilitaPara(TipoVehiculo tipoVehiculo) {
-        return categorias.stream().anyMatch(tipoVehiculo::admiteCategoria);
+        return clases.stream().anyMatch(tipoVehiculo::admiteClase);
     }
 
     /** Vigente hasta el día de vencimiento, inclusive. */
@@ -56,8 +57,8 @@ public final class LicenciaConduccionVO {
         return numero;
     }
 
-    public Set<CategoriaLicencia> getCategorias() {
-        return categorias;
+    public Set<ClaseLicencia> getClases() {
+        return clases;
     }
 
     public LocalDate getFechaVencimiento() {

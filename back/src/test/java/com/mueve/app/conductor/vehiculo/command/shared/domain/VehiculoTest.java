@@ -12,8 +12,8 @@ import org.junit.jupiter.api.Test;
 
 import java.time.LocalDate;
 
-import static com.mueve.app.conductor.shared.domain.vo.CategoriaLicencia.A2;
-import static com.mueve.app.conductor.shared.domain.vo.CategoriaLicencia.B1;
+import static com.mueve.app.conductor.shared.domain.vo.ClaseLicencia.A_1_2;
+import static com.mueve.app.conductor.shared.domain.vo.ClaseLicencia.B_1;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -21,9 +21,9 @@ class VehiculoTest {
 
     @Test
     void seRegistraParaElConductorYEmiteEvento() {
-        Conductor conductor = ConductorMadre.unConductorHabilitado(B1);
+        Conductor conductor = ConductorMadre.unConductorHabilitado(B_1);
 
-        Vehiculo vehiculo = VehiculoMadre.unCarroDe(conductor);
+        Vehiculo vehiculo = VehiculoMadre.unAutoDe(conductor);
 
         assertThat(vehiculo.getConductorId()).isEqualTo(conductor.getId());
         assertThat(vehiculo.esNuevo()).isTrue();
@@ -35,19 +35,19 @@ class VehiculoTest {
 
     @Test
     void noSePuedeRegistrarUnVehiculoQueLaLicenciaNoPermite() {
-        Conductor motociclista = ConductorMadre.unConductorHabilitado(A2);
+        Conductor motociclista = ConductorMadre.unConductorHabilitado(A_1_2);
 
-        assertThatThrownBy(() -> VehiculoMadre.unCarroDe(motociclista))
+        assertThatThrownBy(() -> VehiculoMadre.unAutoDe(motociclista))
                 .isInstanceOf(VehiculoNoCompatibleConLicenciaException.class)
-                .hasMessageContaining("CARRO");
+                .hasMessageContaining("AUTO");
     }
 
     @Test
     void elFormatoDeLaPlacaDebeCorresponderAlTipo() {
-        Conductor conductor = ConductorMadre.unConductorHabilitado(A2, B1);
+        Conductor conductor = ConductorMadre.unConductorHabilitado(A_1_2, B_1);
 
         assertThatThrownBy(() -> Vehiculo.registrarPara(VehiculoId.nuevo(), conductor, PlacaVO.of("ABC12D"),
-                TipoVehiculo.CARRO, VehiculoMadre.unasCaracteristicas(), VehiculoMadre.unaDocumentacion()))
+                TipoVehiculo.AUTO, VehiculoMadre.unasCaracteristicas(), VehiculoMadre.unaDocumentacion()))
                 .isInstanceOf(ValorInvalidoException.class)
                 .extracting("campo").isEqualTo("placa");
         assertThatThrownBy(() -> Vehiculo.registrarPara(VehiculoId.nuevo(), conductor, PlacaVO.of("ABC123"),
@@ -61,7 +61,7 @@ class VehiculoTest {
 
     @Test
     void estaEnReglaMientrasSoatYRevisionEstenVigentes() {
-        Vehiculo vehiculo = VehiculoMadre.unCarroDe(ConductorMadre.unConductorHabilitado(B1));
+        Vehiculo vehiculo = VehiculoMadre.unAutoDe(ConductorMadre.unConductorHabilitado(B_1));
 
         assertThat(vehiculo.estaEnReglaEn(VehiculoMadre.VENCIMIENTO_SOAT)).isTrue();
         assertThat(vehiculo.estaEnReglaEn(VehiculoMadre.VENCIMIENTO_SOAT.plusDays(1))).isFalse();
@@ -69,7 +69,7 @@ class VehiculoTest {
 
     @Test
     void renovarSoatYRevisionExtiendeLaVigencia() {
-        Vehiculo vehiculo = VehiculoMadre.unCarroDe(ConductorMadre.unConductorHabilitado(B1));
+        Vehiculo vehiculo = VehiculoMadre.unAutoDe(ConductorMadre.unConductorHabilitado(B_1));
         LocalDate despuesDelSoat = VehiculoMadre.VENCIMIENTO_SOAT.plusDays(1);
 
         vehiculo.renovarSoat(LocalDate.of(2028, 3, 31));
@@ -83,7 +83,7 @@ class VehiculoTest {
 
     @Test
     void noSePuedeRenovarConUnaFechaQueNoSeaPosterior() {
-        Vehiculo vehiculo = VehiculoMadre.unCarroDe(ConductorMadre.unConductorHabilitado(B1));
+        Vehiculo vehiculo = VehiculoMadre.unAutoDe(ConductorMadre.unConductorHabilitado(B_1));
 
         assertThatThrownBy(() -> vehiculo.renovarSoat(VehiculoMadre.VENCIMIENTO_SOAT))
                 .isInstanceOf(RenovacionDeDocumentoInvalidaException.class);
@@ -93,7 +93,7 @@ class VehiculoTest {
 
     @Test
     void indicaSiPuedeCargarUnPeso() {
-        Vehiculo vehiculo = VehiculoMadre.unCarroDe(ConductorMadre.unConductorHabilitado(B1)); // 650 kg
+        Vehiculo vehiculo = VehiculoMadre.unAutoDe(ConductorMadre.unConductorHabilitado(B_1)); // 650 kg
 
         assertThat(vehiculo.puedeCargar(650)).isTrue();
         assertThat(vehiculo.puedeCargar(651)).isFalse();

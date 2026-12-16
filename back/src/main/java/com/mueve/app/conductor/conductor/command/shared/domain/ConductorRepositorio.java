@@ -1,5 +1,7 @@
 package com.mueve.app.conductor.conductor.command.shared.domain;
 
+import com.mueve.app.conductor.shared.domain.vo.CuilVO;
+import com.mueve.app.conductor.shared.domain.vo.DniVO;
 import com.mueve.app.shared.domain.identificador.ConductorId;
 import com.mueve.app.shared.domain.identificador.UsuarioId;
 
@@ -17,4 +19,8 @@ public interface ConductorRepositorio {
     Optional<Conductor> buscarPorUsuarioId(UsuarioId usuarioId);
 
     boolean existeParaUsuario(UsuarioId usuarioId);
+
+    boolean existeConDni(DniVO dni);
+
+    boolean existeConCuil(CuilVO cuil);
 }
