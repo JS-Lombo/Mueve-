@@ -12,7 +12,7 @@ public interface VehiculoJpaRepository extends RepositorioEscritura<VehiculoEnti
 
     Optional<VehiculoEntity> findByConductorId(UUID conductorId);
 
-    boolean existsByPlaca(String placa);
+    boolean existsByPatente(String patente);
 
     boolean existsByConductorId(UUID conductorId);
 }

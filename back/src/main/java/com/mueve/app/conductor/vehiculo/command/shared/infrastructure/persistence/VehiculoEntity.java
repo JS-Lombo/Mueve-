@@ -24,8 +24,8 @@ public class VehiculoEntity extends EntidadEscrituraBase {
     @Column(name = "conductor_id", nullable = false, unique = true, updatable = false)
     private UUID conductorId;
 
-    @Column(name = "placa", nullable = false, unique = true, length = 6, updatable = false)
-    private String placa;
+    @Column(name = "patente", nullable = false, unique = true, length = 7, updatable = false)
+    private String patente;
 
     @Column(name = "tipo", nullable = false, length = 20, updatable = false)
     private String tipo;
@@ -45,26 +45,48 @@ public class VehiculoEntity extends EntidadEscrituraBase {
     @Column(name = "capacidad_carga_kg", nullable = false)
     private Integer capacidadCargaKg;
 
-    @Column(name = "vencimiento_soat", nullable = false)
-    private LocalDate vencimientoSoat;
+    @Column(name = "aseguradora", nullable = false, length = 80)
+    private String aseguradora;
 
-    @Column(name = "vencimiento_revision_tecnico_mecanica", nullable = false)
-    private LocalDate vencimientoRevisionTecnicoMecanica;
+    @Column(name = "numero_poliza_seguro", nullable = false, length = 30)
+    private String numeroPolizaSeguro;
 
-    @SuppressWarnings("java:S107")
-    VehiculoEntity(UUID id, Long version, UUID conductorId, String placa, String tipo, String marca,
+    @Column(name = "vencimiento_seguro", nullable = false)
+    private LocalDate vencimientoSeguro;
+
+    @Column(name = "tipo_revision_tecnica", nullable = false, length = 3)
+    private String tipoRevisionTecnica;
+
+    @Column(name = "vencimiento_revision_tecnica", nullable = false)
+    private LocalDate vencimientoRevisionTecnica;
+
+    @Column(name = "numero_cedula", nullable = false, length = 12)
+    private String numeroCedula;
+
+    @Column(name = "conductor_es_titular", nullable = false)
+    private boolean conductorEsTitular;
+
+    @SuppressWarnings("java:S107") // una fila con muchas columnas: la construye solo el mapper
+    VehiculoEntity(UUID id, Long version, UUID conductorId, String patente, String tipo, String marca,
                    String linea, String color, Integer anioModelo, Integer capacidadCargaKg,
-                   LocalDate vencimientoSoat, LocalDate vencimientoRevisionTecnicoMecanica) {
+                   String aseguradora, String numeroPolizaSeguro, LocalDate vencimientoSeguro,
+                   String tipoRevisionTecnica, LocalDate vencimientoRevisionTecnica,
+                   String numeroCedula, boolean conductorEsTitular) {
         super(id, version);
         this.conductorId = conductorId;
-        this.placa = placa;
+        this.patente = patente;
         this.tipo = tipo;
         this.marca = marca;
         this.linea = linea;
         this.color = color;
         this.anioModelo = anioModelo;
         this.capacidadCargaKg = capacidadCargaKg;
-        this.vencimientoSoat = vencimientoSoat;
-        this.vencimientoRevisionTecnicoMecanica = vencimientoRevisionTecnicoMecanica;
+        this.aseguradora = aseguradora;
+        this.numeroPolizaSeguro = numeroPolizaSeguro;
+        this.vencimientoSeguro = vencimientoSeguro;
+        this.tipoRevisionTecnica = tipoRevisionTecnica;
+        this.vencimientoRevisionTecnica = vencimientoRevisionTecnica;
+        this.numeroCedula = numeroCedula;
+        this.conductorEsTitular = conductorEsTitular;
     }
 }

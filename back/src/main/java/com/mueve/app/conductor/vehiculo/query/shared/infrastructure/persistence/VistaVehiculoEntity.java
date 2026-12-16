@@ -25,8 +25,8 @@ public class VistaVehiculoEntity extends EntidadLecturaBase {
     @Column(name = "conductor_id", nullable = false)
     private UUID conductorId;
 
-    @Column(name = "placa", nullable = false, length = 6)
-    private String placa;
+    @Column(name = "patente", nullable = false, length = 7)
+    private String patente;
 
     @Column(name = "tipo", nullable = false, length = 20)
     private String tipo;

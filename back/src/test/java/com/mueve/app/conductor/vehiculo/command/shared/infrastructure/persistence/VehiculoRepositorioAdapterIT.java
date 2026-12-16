@@ -3,6 +3,9 @@ package com.mueve.app.conductor.vehiculo.command.shared.infrastructure.persisten
 import com.mueve.app.conductor.conductor.command.shared.domain.Conductor;
 import com.mueve.app.conductor.conductor.command.shared.domain.ConductorMadre;
 import com.mueve.app.conductor.conductor.command.shared.domain.ConductorRepositorio;
+import com.mueve.app.conductor.shared.domain.vo.RevisionTecnicaVO;
+import com.mueve.app.conductor.shared.domain.vo.SeguroObligatorioVO;
+import com.mueve.app.conductor.shared.domain.vo.TipoRevisionTecnica;
 import com.mueve.app.conductor.vehiculo.command.shared.domain.Vehiculo;
 import com.mueve.app.conductor.vehiculo.command.shared.domain.VehiculoMadre;
 import com.mueve.app.conductor.vehiculo.command.shared.domain.VehiculoRepositorio;
@@ -41,24 +44,29 @@ class VehiculoRepositorioAdapterIT extends PruebaIntegracion {
 
         Vehiculo recuperado = vehiculoRepositorio.buscarPorConductorId(conductor.getId()).orElseThrow();
         assertThat(recuperado.getId()).isEqualTo(vehiculo.getId());
-        assertThat(recuperado.getPlaca()).isEqualTo(vehiculo.getPlaca());
+        assertThat(recuperado.getPatente()).isEqualTo(vehiculo.getPatente());
         assertThat(recuperado.getCaracteristicas()).isEqualTo(vehiculo.getCaracteristicas());
         assertThat(recuperado.getDocumentacion()).isEqualTo(vehiculo.getDocumentacion());
-        assertThat(vehiculoRepositorio.existeConPlaca(vehiculo.getPlaca())).isTrue();
+        assertThat(vehiculoRepositorio.existeConPatente(vehiculo.getPatente())).isTrue();
         assertThat(vehiculoRepositorio.existeParaConductor(conductor.getId())).isTrue();
     }
 
     @Test
-    void debePersistirLaRenovacionDelSoat() {
+    void debePersistirLaRenovacionDelSeguroYDeLaRevisionTecnica() {
         Vehiculo vehiculo = VehiculoMadre.unAutoDe(unConductorGuardado());
         vehiculoRepositorio.guardar(vehiculo);
+        SeguroObligatorioVO nuevoSeguro = SeguroObligatorioVO.of("Sancor Seguros", "POL-777", LocalDate.of(2028, 3, 31));
+        RevisionTecnicaVO nuevaRevision = RevisionTecnicaVO.of(TipoRevisionTecnica.RTO, LocalDate.of(2028, 8, 15));
 
         Vehiculo cargado = vehiculoRepositorio.buscarPorId(vehiculo.getId()).orElseThrow();
-        cargado.renovarSoat(LocalDate.of(2028, 3, 31));
+        cargado.renovarSeguro(nuevoSeguro);
+        cargado.renovarRevisionTecnica(nuevaRevision);
         vehiculoRepositorio.guardar(cargado);
 
-        assertThat(vehiculoRepositorio.buscarPorId(vehiculo.getId()).orElseThrow()
-                .getDocumentacion().getVencimientoSoat()).isEqualTo(LocalDate.of(2028, 3, 31));
+        Vehiculo actualizado = vehiculoRepositorio.buscarPorId(vehiculo.getId()).orElseThrow();
+        assertThat(actualizado.getDocumentacion().getSeguro()).isEqualTo(nuevoSeguro);
+        assertThat(actualizado.getDocumentacion().getRevisionTecnica()).isEqualTo(nuevaRevision);
+        assertThat(actualizado.getDocumentacion().getCedula()).isEqualTo(vehiculo.getDocumentacion().getCedula());
     }
 
     @Test

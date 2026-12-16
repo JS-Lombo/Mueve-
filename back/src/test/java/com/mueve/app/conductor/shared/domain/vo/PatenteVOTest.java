@@ -9,28 +9,28 @@ import org.junit.jupiter.params.provider.ValueSource;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-class PlacaVOTest {
+class PatenteVOTest {
 
     @ParameterizedTest
     @CsvSource({
             "abc123, ABC123, false",
-            "'ABC 123', ABC123, false",
-            "abc-12d, ABC12D, true",
-            "ABC12, ABC12, true"
+            "'AB 123 CD', AB123CD, false",
+            "123-abc, 123ABC, true",
+            "a123bcd, A123BCD, true"
     })
     void normalizaYReconoceSiEsDeMotocicleta(String entrada, String esperada, boolean esMoto) {
-        PlacaVO placa = PlacaVO.of(entrada);
+        PatenteVO patente = PatenteVO.of(entrada);
 
-        assertThat(placa.getValor()).isEqualTo(esperada);
-        assertThat(placa.esDeMotocicleta()).isEqualTo(esMoto);
+        assertThat(patente.getValor()).isEqualTo(esperada);
+        assertThat(patente.esDeMotocicleta()).isEqualTo(esMoto);
     }
 
     @ParameterizedTest
     @NullAndEmptySource
-    @ValueSource(strings = {"AB1234", "ABCD12", "123ABC", "ABC1234", "AB12C"})
-    void rechazaFormatosInvalidos(String placa) {
-        assertThatThrownBy(() -> PlacaVO.of(placa))
+    @ValueSource(strings = {"AB1234", "ABCD12", "ABC12D", "AB12CD", "1234ABC", "A12BCD", "ABC1234"})
+    void rechazaFormatosInvalidos(String patente) {
+        assertThatThrownBy(() -> PatenteVO.of(patente))
                 .isInstanceOf(ValorInvalidoException.class)
-                .extracting("campo").isEqualTo("placa");
+                .extracting("campo").isEqualTo("patente");
     }
 }

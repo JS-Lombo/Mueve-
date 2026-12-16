@@ -1,6 +1,6 @@
 package com.mueve.app.conductor.vehiculo.command.shared.domain;
 
-import com.mueve.app.conductor.shared.domain.vo.PlacaVO;
+import com.mueve.app.conductor.shared.domain.vo.PatenteVO;
 import com.mueve.app.shared.domain.identificador.ConductorId;
 
 import java.util.Optional;
@@ -16,7 +16,7 @@ public interface VehiculoRepositorio {
 
     Optional<Vehiculo> buscarPorConductorId(ConductorId conductorId);
 
-    boolean existeConPlaca(PlacaVO placa);
+    boolean existeConPatente(PatenteVO patente);
 
     boolean existeParaConductor(ConductorId conductorId);
 }

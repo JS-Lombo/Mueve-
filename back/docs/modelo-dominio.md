@@ -141,34 +141,35 @@ Puerto: `ConductorRepositorio` (incluye `existeConDni` y `existeConCuil` para el
 ## `Vehiculo` (bounded context `conductor`)
 
 Agregado propio en 1 a 1 con `Conductor` (`UNIQUE (conductor_id)` + FK, porque es el mismo bounded context).
+Su documentación sigue la normativa **argentina**.
 
 | Atributo | Value Object | Reglas |
 |---|---|---|
-| `placa` | `PlacaVO` | `ABC123` (automóvil) o `ABC12D`/`ABC12` (moto). Única e inmutable |
+| `patente` | `PatenteVO` | dominio argentino: `ABC123` o `AB123CD` (Mercosur) para automotores; `123ABC` o `A123BCD` (Mercosur) para motos. Única e inmutable |
 | `tipo` | `TipoVehiculo` | `MOTOCICLETA`, `AUTO`, `CAMIONETA`, `CAMION`. Inmutable |
 | `caracteristicas` | `CaracteristicasVehiculoVO` | marca, línea, color, año del modelo (1970 a año actual + 1), capacidad de carga 1–40 000 kg |
-| `documentacion` | `DocumentacionVehiculoVO` | vencimiento del SOAT y de la revisión técnico-mecánica |
+| `documentacion` | `DocumentacionVehiculoVO` | los tres documentos obligatorios de abajo |
+
+| Documento | Value Object | Datos | Vence |
+|---|---|---|---|
+| Seguro obligatorio (Ley 24.449, art. 68) | `SeguroObligatorioVO` | aseguradora, número de póliza, vencimiento | Sí |
+| Revisión técnica | `RevisionTecnicaVO` | `VTV` (provincial) o `RTO` (carga de jurisdicción nacional), vencimiento | Sí |
+| Cédula de identificación del vehículo | `CedulaVehiculoVO` | número y si el conductor es titular o autorizado | No |
 
 - `registrarPara(conductor, …)` exige que la licencia del conductor permita ese tipo
-  (`VehiculoNoCompatibleConLicenciaException`) y que el formato de la placa corresponda al tipo.
-- `estaEnReglaEn(fecha)`: SOAT y revisión vigentes. `renovarSoat` / `renovarRevisionTecnicoMecanica`
-  exigen una fecha posterior a la actual. `puedeCargar(pesoKg)`.
+  (`VehiculoNoCompatibleConLicenciaException`) y que el formato de la patente corresponda al tipo.
+- `estaEnReglaEn(fecha)`: seguro y revisión técnica vigentes ese día.
+- `renovarSeguro(nuevo)` y `renovarRevisionTecnica(nueva)` exigen un vencimiento posterior al actual
+  (`RenovacionDeDocumentoInvalidaException`). `puedeCargar(pesoKg)`.
 
 Puerto: `VehiculoRepositorio`.
-
-Compatibilidad licencia → vehículo (supuesto a validar con negocio):
-
-| Tipo | Categorías |
-|---|---|
-| Motocicleta | A1, A2 |
-| Carro, camioneta | B1, C1 |
-| Camión | B2, B3, C2, C3 |
 
 ### Pendiente de definir
 
 - Cambio de vehículo de un conductor (hoy la relación 1 a 1 impide registrar un segundo vehículo).
-- Vehículos nuevos exentos de revisión técnico-mecánica (hoy la fecha es obligatoria).
-- Si los envíos exigen licencia de servicio público (categorías C).
+- Vehículos 0 km exentos de VTV durante sus primeros años (hoy la revisión es obligatoria).
+- Si ciertos tipos (por ejemplo `CAMION`) deben tener RTO en lugar de VTV.
+- Si los envíos exigen inscripción en el RUTA (transporte de carga entre provincias).
 
 ## Vehículo: por qué en `conductor`
 
@@ -179,7 +180,7 @@ Recomendación: **agregado `Vehiculo` dentro del bounded context `conductor`**, 
 `ConductorId` (1 a 1 con `UNIQUE`), y `Conductor` referenciando a `UsuarioId`.
 
 - Es su propio agregado (no una entidad dentro de `Conductor`) porque tiene ciclo de vida propio:
-  documentos que vencen (SOAT, revisión técnico-mecánica), verificación, cambio de vehículo.
+  documentos que vencen (seguro obligatorio, VTV o RTO), verificación, cambio de vehículo.
 - Pasar a un bounded context aparte (`flota`) solo se justifica si aparecen necesidades como vehículos
   de empresas, un vehículo compartido por varios conductores o gestión de mantenimiento. Al ser un
   agregado independiente, moverlo después es barato.

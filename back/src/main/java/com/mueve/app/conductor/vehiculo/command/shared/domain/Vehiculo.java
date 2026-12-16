@@ -3,7 +3,9 @@ package com.mueve.app.conductor.vehiculo.command.shared.domain;
 import com.mueve.app.conductor.conductor.command.shared.domain.Conductor;
 import com.mueve.app.conductor.shared.domain.vo.CaracteristicasVehiculoVO;
 import com.mueve.app.conductor.shared.domain.vo.DocumentacionVehiculoVO;
-import com.mueve.app.conductor.shared.domain.vo.PlacaVO;
+import com.mueve.app.conductor.shared.domain.vo.PatenteVO;
+import com.mueve.app.conductor.shared.domain.vo.RevisionTecnicaVO;
+import com.mueve.app.conductor.shared.domain.vo.SeguroObligatorioVO;
 import com.mueve.app.conductor.shared.domain.vo.TipoVehiculo;
 import com.mueve.app.conductor.vehiculo.command.shared.domain.evento.VehiculoRegistrado;
 import com.mueve.app.conductor.vehiculo.command.shared.domain.exception.VehiculoNoCompatibleConLicenciaException;
@@ -22,28 +24,29 @@ import static com.mueve.app.shared.domain.vo.Valores.requerido;
  *
  * <p>Invariantes:
  * <ul>
- *   <li>La placa y el tipo no cambian, y el formato de la placa corresponde al tipo (motocicleta o automóvil).</li>
+ *   <li>La patente y el tipo no cambian, y el formato de la patente corresponde al tipo (motocicleta o automotor).</li>
  *   <li>Al registrarlo, la licencia del conductor debe permitir conducir ese tipo de vehículo.</li>
+ *   <li>Siempre tiene seguro obligatorio, revisión técnica (VTV o RTO) y cédula.</li>
  * </ul>
  */
 public final class Vehiculo extends RaizDeAgregado {
 
     private final VehiculoId id;
     private final ConductorId conductorId;
-    private final PlacaVO placa;
+    private final PatenteVO patente;
     private final TipoVehiculo tipo;
     private final CaracteristicasVehiculoVO caracteristicas;
     private DocumentacionVehiculoVO documentacion;
 
-    private Vehiculo(VehiculoId id, Long version, ConductorId conductorId, PlacaVO placa, TipoVehiculo tipo,
+    private Vehiculo(VehiculoId id, Long version, ConductorId conductorId, PatenteVO patente, TipoVehiculo tipo,
                      CaracteristicasVehiculoVO caracteristicas, DocumentacionVehiculoVO documentacion) {
         super(version);
         this.id = requerido("id", id);
         this.conductorId = requerido("conductorId", conductorId);
-        this.placa = requerido("placa", placa);
+        this.patente = requerido("patente", patente);
         this.tipo = requerido("tipoVehiculo", tipo);
-        if (tipo.esMotocicleta() != placa.esDeMotocicleta()) {
-            throw new ValorInvalidoException("placa", "el formato de la placa " + placa + " no corresponde a un " + tipo);
+        if (tipo.esMotocicleta() != patente.esDeMotocicleta()) {
+            throw new ValorInvalidoException("patente", "el formato de la patente " + patente + " no corresponde a un " + tipo);
         }
         this.caracteristicas = requerido("caracteristicas", caracteristicas);
         this.documentacion = requerido("documentacion", documentacion);
@@ -52,7 +55,7 @@ public final class Vehiculo extends RaizDeAgregado {
     /**
      * Registra el vehículo de un conductor, comprobando que su licencia le permita conducirlo.
      */
-    public static Vehiculo registrarPara(VehiculoId id, Conductor conductor, PlacaVO placa, TipoVehiculo tipo,
+    public static Vehiculo registrarPara(VehiculoId id, Conductor conductor, PatenteVO patente, TipoVehiculo tipo,
                                          CaracteristicasVehiculoVO caracteristicas,
                                          DocumentacionVehiculoVO documentacion) {
         requerido("conductor", conductor);
@@ -60,29 +63,31 @@ public final class Vehiculo extends RaizDeAgregado {
         if (!conductor.puedeConducir(tipo)) {
             throw new VehiculoNoCompatibleConLicenciaException(tipo, conductor.getLicencia().getClases());
         }
-        Vehiculo vehiculo = new Vehiculo(id, null, conductor.getId(), placa, tipo, caracteristicas, documentacion);
-        vehiculo.registrarEvento(new VehiculoRegistrado(id.valor(), conductor.getId().valor(), placa.getValor(), Instant.now()));
+        Vehiculo vehiculo = new Vehiculo(id, null, conductor.getId(), patente, tipo, caracteristicas, documentacion);
+        vehiculo.registrarEvento(new VehiculoRegistrado(id.valor(), conductor.getId().valor(), patente.getValor(), Instant.now()));
         return vehiculo;
     }
 
     /**
      * Reconstruye un vehículo existente (desde persistencia). No genera eventos.
      */
-    public static Vehiculo reconstituir(VehiculoId id, Long version, ConductorId conductorId, PlacaVO placa,
+    public static Vehiculo reconstituir(VehiculoId id, Long version, ConductorId conductorId, PatenteVO patente,
                                         TipoVehiculo tipo, CaracteristicasVehiculoVO caracteristicas,
                                         DocumentacionVehiculoVO documentacion) {
-        return new Vehiculo(id, requerido("version", version), conductorId, placa, tipo, caracteristicas, documentacion);
+        return new Vehiculo(id, requerido("version", version), conductorId, patente, tipo, caracteristicas, documentacion);
     }
 
-    public void renovarSoat(LocalDate nuevoVencimiento) {
-        this.documentacion = documentacion.conSoatRenovadoHasta(nuevoVencimiento);
+    /** Nueva póliza del seguro obligatorio; debe vencer después de la actual. */
+    public void renovarSeguro(SeguroObligatorioVO nuevoSeguro) {
+        this.documentacion = documentacion.conSeguroRenovado(nuevoSeguro);
     }
 
-    public void renovarRevisionTecnicoMecanica(LocalDate nuevoVencimiento) {
-        this.documentacion = documentacion.conRevisionTecnicoMecanicaRenovadaHasta(nuevoVencimiento);
+    /** Nueva VTV o RTO aprobada; debe vencer después de la actual. */
+    public void renovarRevisionTecnica(RevisionTecnicaVO nuevaRevision) {
+        this.documentacion = documentacion.conRevisionTecnicaRenovada(nuevaRevision);
     }
 
-    /** SOAT y revisión técnico-mecánica vigentes ese día. */
+    /** Seguro obligatorio y revisión técnica vigentes ese día. */
     public boolean estaEnReglaEn(LocalDate fecha) {
         return documentacion.estaAlDiaEn(fecha);
     }
@@ -99,8 +104,8 @@ public final class Vehiculo extends RaizDeAgregado {
         return conductorId;
     }
 
-    public PlacaVO getPlaca() {
-        return placa;
+    public PatenteVO getPatente() {
+        return patente;
     }
 
     public TipoVehiculo getTipo() {
