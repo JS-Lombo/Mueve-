@@ -1,6 +1,6 @@
 package com.mueve.app.conductor.vehiculo.command.shared.infrastructure.persistence;
 
-import com.mueve.app.conductor.shared.domain.vo.PlacaVO;
+import com.mueve.app.conductor.shared.domain.vo.PatenteVO;
 import com.mueve.app.conductor.vehiculo.command.shared.domain.Vehiculo;
 import com.mueve.app.conductor.vehiculo.command.shared.domain.VehiculoId;
 import com.mueve.app.conductor.vehiculo.command.shared.domain.VehiculoRepositorio;
@@ -39,8 +39,8 @@ public class VehiculoRepositorioAdapter implements VehiculoRepositorio {
     }
 
     @Override
-    public boolean existeConPlaca(PlacaVO placa) {
-        return vehiculoJpaRepository.existsByPlaca(placa.getValor());
+    public boolean existeConPatente(PatenteVO patente) {
+        return vehiculoJpaRepository.existsByPatente(patente.getValor());
     }
 
     @Override

@@ -3,7 +3,10 @@ package com.mueve.app.conductor.vehiculo.command.shared.domain;
 import com.mueve.app.conductor.conductor.command.shared.domain.Conductor;
 import com.mueve.app.conductor.conductor.command.shared.domain.ConductorMadre;
 import com.mueve.app.conductor.shared.domain.exception.RenovacionDeDocumentoInvalidaException;
-import com.mueve.app.conductor.shared.domain.vo.PlacaVO;
+import com.mueve.app.conductor.shared.domain.vo.PatenteVO;
+import com.mueve.app.conductor.shared.domain.vo.RevisionTecnicaVO;
+import com.mueve.app.conductor.shared.domain.vo.SeguroObligatorioVO;
+import com.mueve.app.conductor.shared.domain.vo.TipoRevisionTecnica;
 import com.mueve.app.conductor.shared.domain.vo.TipoVehiculo;
 import com.mueve.app.conductor.vehiculo.command.shared.domain.evento.VehiculoRegistrado;
 import com.mueve.app.conductor.vehiculo.command.shared.domain.exception.VehiculoNoCompatibleConLicenciaException;
@@ -30,7 +33,7 @@ class VehiculoTest {
         assertThat(vehiculo.extraerEventos())
                 .singleElement()
                 .isInstanceOfSatisfying(VehiculoRegistrado.class,
-                        evento -> assertThat(evento.placa()).isEqualTo(vehiculo.getPlaca().getValor()));
+                        evento -> assertThat(evento.patente()).isEqualTo(vehiculo.getPatente().getValor()));
     }
 
     @Test
@@ -43,41 +46,42 @@ class VehiculoTest {
     }
 
     @Test
-    void elFormatoDeLaPlacaDebeCorresponderAlTipo() {
+    void elFormatoDeLaPatenteDebeCorresponderAlTipo() {
         Conductor conductor = ConductorMadre.unConductorHabilitado(A_1_2, B_1);
 
-        assertThatThrownBy(() -> Vehiculo.registrarPara(VehiculoId.nuevo(), conductor, PlacaVO.of("ABC12D"),
+        assertThatThrownBy(() -> Vehiculo.registrarPara(VehiculoId.nuevo(), conductor, PatenteVO.of("A123BCD"),
                 TipoVehiculo.AUTO, VehiculoMadre.unasCaracteristicas(), VehiculoMadre.unaDocumentacion()))
                 .isInstanceOf(ValorInvalidoException.class)
-                .extracting("campo").isEqualTo("placa");
-        assertThatThrownBy(() -> Vehiculo.registrarPara(VehiculoId.nuevo(), conductor, PlacaVO.of("ABC123"),
+                .extracting("campo").isEqualTo("patente");
+        assertThatThrownBy(() -> Vehiculo.registrarPara(VehiculoId.nuevo(), conductor, PatenteVO.of("AB123CD"),
                 TipoVehiculo.MOTOCICLETA, VehiculoMadre.unasCaracteristicas(), VehiculoMadre.unaDocumentacion()))
                 .isInstanceOf(ValorInvalidoException.class);
 
-        Vehiculo moto = Vehiculo.registrarPara(VehiculoId.nuevo(), conductor, PlacaVO.of("ABC12D"),
+        Vehiculo moto = Vehiculo.registrarPara(VehiculoId.nuevo(), conductor, VehiculoMadre.unaPatenteDeMoto(),
                 TipoVehiculo.MOTOCICLETA, VehiculoMadre.unasCaracteristicas(), VehiculoMadre.unaDocumentacion());
         assertThat(moto.getTipo()).isEqualTo(TipoVehiculo.MOTOCICLETA);
     }
 
     @Test
-    void estaEnReglaMientrasSoatYRevisionEstenVigentes() {
+    void estaEnReglaMientrasSeguroYRevisionTecnicaEstenVigentes() {
         Vehiculo vehiculo = VehiculoMadre.unAutoDe(ConductorMadre.unConductorHabilitado(B_1));
 
-        assertThat(vehiculo.estaEnReglaEn(VehiculoMadre.VENCIMIENTO_SOAT)).isTrue();
-        assertThat(vehiculo.estaEnReglaEn(VehiculoMadre.VENCIMIENTO_SOAT.plusDays(1))).isFalse();
+        assertThat(vehiculo.estaEnReglaEn(VehiculoMadre.VENCIMIENTO_SEGURO)).isTrue();
+        assertThat(vehiculo.estaEnReglaEn(VehiculoMadre.VENCIMIENTO_SEGURO.plusDays(1))).isFalse();
     }
 
     @Test
-    void renovarSoatYRevisionExtiendeLaVigencia() {
+    void renovarSeguroYRevisionTecnicaExtiendeLaVigencia() {
         Vehiculo vehiculo = VehiculoMadre.unAutoDe(ConductorMadre.unConductorHabilitado(B_1));
-        LocalDate despuesDelSoat = VehiculoMadre.VENCIMIENTO_SOAT.plusDays(1);
+        SeguroObligatorioVO nuevoSeguro = SeguroObligatorioVO.of("Sancor Seguros", "POL-777", LocalDate.of(2028, 3, 31));
 
-        vehiculo.renovarSoat(LocalDate.of(2028, 3, 31));
+        vehiculo.renovarSeguro(nuevoSeguro);
 
-        assertThat(vehiculo.estaEnReglaEn(despuesDelSoat)).isTrue();
-        assertThat(vehiculo.getDocumentacion().getVencimientoSoat()).isEqualTo(LocalDate.of(2028, 3, 31));
+        assertThat(vehiculo.estaEnReglaEn(VehiculoMadre.VENCIMIENTO_SEGURO.plusDays(1))).isTrue();
+        assertThat(vehiculo.estaEnReglaEn(VehiculoMadre.VENCIMIENTO_VTV.plusDays(1))).isFalse();
+        assertThat(vehiculo.getDocumentacion().getSeguro()).isEqualTo(nuevoSeguro);
 
-        vehiculo.renovarRevisionTecnicoMecanica(LocalDate.of(2028, 8, 15));
+        vehiculo.renovarRevisionTecnica(RevisionTecnicaVO.of(TipoRevisionTecnica.VTV, LocalDate.of(2028, 8, 15)));
         assertThat(vehiculo.estaEnReglaEn(LocalDate.of(2028, 3, 1))).isTrue();
     }
 
@@ -85,9 +89,11 @@ class VehiculoTest {
     void noSePuedeRenovarConUnaFechaQueNoSeaPosterior() {
         Vehiculo vehiculo = VehiculoMadre.unAutoDe(ConductorMadre.unConductorHabilitado(B_1));
 
-        assertThatThrownBy(() -> vehiculo.renovarSoat(VehiculoMadre.VENCIMIENTO_SOAT))
+        assertThatThrownBy(() -> vehiculo.renovarSeguro(
+                SeguroObligatorioVO.of("Sancor Seguros", "POL-777", VehiculoMadre.VENCIMIENTO_SEGURO)))
                 .isInstanceOf(RenovacionDeDocumentoInvalidaException.class);
-        assertThatThrownBy(() -> vehiculo.renovarRevisionTecnicoMecanica(LocalDate.of(2020, 1, 1)))
+        assertThatThrownBy(() -> vehiculo.renovarRevisionTecnica(
+                RevisionTecnicaVO.of(TipoRevisionTecnica.VTV, LocalDate.of(2020, 1, 1))))
                 .isInstanceOf(RenovacionDeDocumentoInvalidaException.class);
     }
 

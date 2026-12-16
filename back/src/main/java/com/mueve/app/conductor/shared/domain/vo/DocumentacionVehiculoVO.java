@@ -7,51 +7,67 @@ import lombok.EqualsAndHashCode;
 import java.time.LocalDate;
 
 /**
- * Vencimientos de los documentos obligatorios del vehículo: SOAT y revisión técnico-mecánica.
- * Inmutable: renovar devuelve una nueva documentación.
+ * Documentación obligatoria de un vehículo en Argentina para circular y hacer envíos: seguro obligatorio,
+ * revisión técnica (VTV o RTO) y cédula de identificación del vehículo.
+ * Inmutable: renovar un documento devuelve una nueva documentación.
  */
 @EqualsAndHashCode
 public final class DocumentacionVehiculoVO {
 
-    private final LocalDate vencimientoSoat;
-    private final LocalDate vencimientoRevisionTecnicoMecanica;
+    private final SeguroObligatorioVO seguro;
+    private final RevisionTecnicaVO revisionTecnica;
+    private final CedulaVehiculoVO cedula;
 
-    private DocumentacionVehiculoVO(LocalDate vencimientoSoat, LocalDate vencimientoRevisionTecnicoMecanica) {
-        this.vencimientoSoat = Valores.requerido("vencimientoSoat", vencimientoSoat);
-        this.vencimientoRevisionTecnicoMecanica =
-                Valores.requerido("vencimientoRevisionTecnicoMecanica", vencimientoRevisionTecnicoMecanica);
+    private DocumentacionVehiculoVO(SeguroObligatorioVO seguro, RevisionTecnicaVO revisionTecnica,
+                                    CedulaVehiculoVO cedula) {
+        this.seguro = Valores.requerido("seguro", seguro);
+        this.revisionTecnica = Valores.requerido("revisionTecnica", revisionTecnica);
+        this.cedula = Valores.requerido("cedula", cedula);
     }
 
-    public static DocumentacionVehiculoVO of(LocalDate vencimientoSoat, LocalDate vencimientoRevisionTecnicoMecanica) {
-        return new DocumentacionVehiculoVO(vencimientoSoat, vencimientoRevisionTecnicoMecanica);
+    public static DocumentacionVehiculoVO of(SeguroObligatorioVO seguro, RevisionTecnicaVO revisionTecnica,
+                                             CedulaVehiculoVO cedula) {
+        return new DocumentacionVehiculoVO(seguro, revisionTecnica, cedula);
     }
 
-    /** SOAT y revisión vigentes ese día (inclusive). */
+    /** Seguro y revisión técnica vigentes ese día (la cédula no vence). */
     public boolean estaAlDiaEn(LocalDate fecha) {
-        return !fecha.isAfter(vencimientoSoat) && !fecha.isAfter(vencimientoRevisionTecnicoMecanica);
+        Valores.requerido("fecha", fecha);
+        return seguro.estaVigenteEn(fecha) && revisionTecnica.estaVigenteEn(fecha);
     }
 
-    public DocumentacionVehiculoVO conSoatRenovadoHasta(LocalDate nuevoVencimiento) {
-        Valores.requerido("vencimientoSoat", nuevoVencimiento);
-        if (!nuevoVencimiento.isAfter(vencimientoSoat)) {
-            throw new RenovacionDeDocumentoInvalidaException("el SOAT");
+    /** Reemplaza el seguro por una póliza que vence después de la actual (puede ser de otra aseguradora). */
+    public DocumentacionVehiculoVO conSeguroRenovado(SeguroObligatorioVO nuevoSeguro) {
+        Valores.requerido("seguro", nuevoSeguro);
+        if (!nuevoSeguro.getFechaVencimiento().isAfter(seguro.getFechaVencimiento())) {
+            throw new RenovacionDeDocumentoInvalidaException("el seguro obligatorio");
         }
-        return new DocumentacionVehiculoVO(nuevoVencimiento, vencimientoRevisionTecnicoMecanica);
+        return new DocumentacionVehiculoVO(nuevoSeguro, revisionTecnica, cedula);
     }
 
-    public DocumentacionVehiculoVO conRevisionTecnicoMecanicaRenovadaHasta(LocalDate nuevoVencimiento) {
-        Valores.requerido("vencimientoRevisionTecnicoMecanica", nuevoVencimiento);
-        if (!nuevoVencimiento.isAfter(vencimientoRevisionTecnicoMecanica)) {
-            throw new RenovacionDeDocumentoInvalidaException("la revisión técnico-mecánica");
+    /** Registra una nueva revisión técnica que vence después de la actual. */
+    public DocumentacionVehiculoVO conRevisionTecnicaRenovada(RevisionTecnicaVO nuevaRevision) {
+        Valores.requerido("revisionTecnica", nuevaRevision);
+        if (!nuevaRevision.getFechaVencimiento().isAfter(revisionTecnica.getFechaVencimiento())) {
+            throw new RenovacionDeDocumentoInvalidaException("la revisión técnica (" + nuevaRevision.getTipo() + ")");
         }
-        return new DocumentacionVehiculoVO(vencimientoSoat, nuevoVencimiento);
+        return new DocumentacionVehiculoVO(seguro, nuevaRevision, cedula);
     }
 
-    public LocalDate getVencimientoSoat() {
-        return vencimientoSoat;
+    /** Reemplaza la cédula (por ejemplo, al pasar de autorizado a titular). */
+    public DocumentacionVehiculoVO conCedula(CedulaVehiculoVO nuevaCedula) {
+        return new DocumentacionVehiculoVO(seguro, revisionTecnica, Valores.requerido("cedula", nuevaCedula));
     }
 
-    public LocalDate getVencimientoRevisionTecnicoMecanica() {
-        return vencimientoRevisionTecnicoMecanica;
+    public SeguroObligatorioVO getSeguro() {
+        return seguro;
+    }
+
+    public RevisionTecnicaVO getRevisionTecnica() {
+        return revisionTecnica;
+    }
+
+    public CedulaVehiculoVO getCedula() {
+        return cedula;
     }
 }

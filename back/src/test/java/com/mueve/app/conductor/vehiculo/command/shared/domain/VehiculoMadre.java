@@ -2,29 +2,42 @@ package com.mueve.app.conductor.vehiculo.command.shared.domain;
 
 import com.mueve.app.conductor.conductor.command.shared.domain.Conductor;
 import com.mueve.app.conductor.shared.domain.vo.CaracteristicasVehiculoVO;
+import com.mueve.app.conductor.shared.domain.vo.CedulaVehiculoVO;
 import com.mueve.app.conductor.shared.domain.vo.DocumentacionVehiculoVO;
-import com.mueve.app.conductor.shared.domain.vo.PlacaVO;
+import com.mueve.app.conductor.shared.domain.vo.PatenteVO;
+import com.mueve.app.conductor.shared.domain.vo.RevisionTecnicaVO;
+import com.mueve.app.conductor.shared.domain.vo.SeguroObligatorioVO;
+import com.mueve.app.conductor.shared.domain.vo.TipoRevisionTecnica;
 import com.mueve.app.conductor.shared.domain.vo.TipoVehiculo;
 
 import java.time.LocalDate;
 import java.util.concurrent.ThreadLocalRandom;
 
 /**
- * Object Mother de vehículos. La placa es aleatoria para no chocar con la restricción UNIQUE.
+ * Object Mother de vehículos. La patente es aleatoria (formato Mercosur) para no chocar con la restricción UNIQUE.
  */
 public final class VehiculoMadre {
 
-    public static final LocalDate VENCIMIENTO_SOAT = LocalDate.of(2027, 3, 31);
-    public static final LocalDate VENCIMIENTO_REVISION = LocalDate.of(2027, 8, 15);
+    public static final LocalDate VENCIMIENTO_SEGURO = LocalDate.of(2027, 3, 31);
+    public static final LocalDate VENCIMIENTO_VTV = LocalDate.of(2027, 8, 15);
 
     private VehiculoMadre() {
     }
 
-    public static PlacaVO unaPlacaDeAuto() {
-        ThreadLocalRandom aleatorio = ThreadLocalRandom.current();
-        String letras = "" + (char) aleatorio.nextInt('A', 'Z' + 1) + (char) aleatorio.nextInt('A', 'Z' + 1)
-                + (char) aleatorio.nextInt('A', 'Z' + 1);
-        return PlacaVO.of(letras + String.format("%03d", aleatorio.nextInt(1000)));
+    private static char unaLetra() {
+        return (char) ThreadLocalRandom.current().nextInt('A', 'Z' + 1);
+    }
+
+    /** Patente Mercosur de automotor: {@code AB123CD}. */
+    public static PatenteVO unaPatenteDeAuto() {
+        return PatenteVO.of("" + unaLetra() + unaLetra()
+                + String.format("%03d", ThreadLocalRandom.current().nextInt(1000)) + unaLetra() + unaLetra());
+    }
+
+    /** Patente Mercosur de motocicleta: {@code A123BCD}. */
+    public static PatenteVO unaPatenteDeMoto() {
+        return PatenteVO.of("" + unaLetra() + String.format("%03d", ThreadLocalRandom.current().nextInt(1000))
+                + unaLetra() + unaLetra() + unaLetra());
     }
 
     public static CaracteristicasVehiculoVO unasCaracteristicas() {
@@ -32,11 +45,15 @@ public final class VehiculoMadre {
     }
 
     public static DocumentacionVehiculoVO unaDocumentacion() {
-        return DocumentacionVehiculoVO.of(VENCIMIENTO_SOAT, VENCIMIENTO_REVISION);
+        return DocumentacionVehiculoVO.of(
+                SeguroObligatorioVO.of("La Segunda", "POL-" + ThreadLocalRandom.current().nextInt(100_000, 999_999),
+                        VENCIMIENTO_SEGURO),
+                RevisionTecnicaVO.of(TipoRevisionTecnica.VTV, VENCIMIENTO_VTV),
+                CedulaVehiculoVO.deTitular("AB" + ThreadLocalRandom.current().nextInt(100_000, 999_999)));
     }
 
     public static Vehiculo unAutoDe(Conductor conductor) {
-        return Vehiculo.registrarPara(VehiculoId.nuevo(), conductor, unaPlacaDeAuto(), TipoVehiculo.AUTO,
+        return Vehiculo.registrarPara(VehiculoId.nuevo(), conductor, unaPatenteDeAuto(), TipoVehiculo.AUTO,
                 unasCaracteristicas(), unaDocumentacion());
     }
 }
