@@ -13,6 +13,9 @@ public enum CodigoError {
     VALOR_INVALIDO(400, "Uno de los datos enviados no es válido"),
     SOLICITUD_INVALIDA(400, "La solicitud está mal formada o le faltan datos"),
 
+    // 401: no se pudo comprobar la identidad
+    TOKEN_GOOGLE_INVALIDO(401, "El token de Google no es válido o está vencido"),
+
     // 404: lo buscado no existe
     USUARIO_NO_ENCONTRADO(404, "El usuario no existe"),
     RUTA_NO_ENCONTRADA(404, "La ruta solicitada no existe"),
@@ -30,6 +33,7 @@ public enum CodigoError {
     CONDUCTOR_CON_ANTECEDENTES(422, "El conductor registra antecedentes penales"),
     RENOVACION_DE_DOCUMENTO_INVALIDA(422, "El documento renovado debe vencer después del actual"),
     VEHICULO_NO_COMPATIBLE_CON_LICENCIA(422, "La licencia del conductor no permite conducir ese vehículo"),
+    CORREO_GOOGLE_NO_VERIFICADO(422, "La cuenta de Google no tiene el correo electrónico verificado"),
 
     // 500: fallo inesperado
     ERROR_INTERNO(500, "Ocurrió un error inesperado");
