@@ -1,7 +1,7 @@
 package com.mueve.app.shared.infrastructure.web;
 
 import com.mueve.app.shared.domain.errorcode.CodigoError;
-import com.mueve.app.shared.domain.exception.MueveException;
+import com.mueve.app.shared.domain.exception.DomainException;
 import com.mueve.app.shared.domain.exception.ValorInvalidoException;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
@@ -24,7 +24,7 @@ class ManejadorGlobalDeExcepcionesTest {
 
         @GetMapping("/no-encontrado")
         void noEncontrado() {
-            throw new MueveException(CodigoError.USUARIO_NO_ENCONTRADO, "No existe el usuario 42");
+            throw new DomainException(CodigoError.USUARIO_NO_ENCONTRADO, "No existe el usuario 42");
         }
 
         @GetMapping("/valor-invalido")
@@ -51,7 +51,7 @@ class ManejadorGlobalDeExcepcionesTest {
             .build();
 
     @Test
-    void debeResponderUnaExcepcionDeMueveConSuEstadoYCodigo() throws Exception {
+    void debeResponderUnaExcepcionDeDominioConSuEstadoYCodigo() throws Exception {
         mockMvc.perform(get("/no-encontrado"))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.codigo").value("USUARIO_NO_ENCONTRADO"))

@@ -18,7 +18,7 @@ com.mueve.app
 ├── shared/                                # Shared kernel transversal
 │   ├── domain/
 │   │   ├── errorcode/CodigoError          # catálogo de códigos de error (estado HTTP + descripción)
-│   │   ├── exception/                     # MueveException (base), ReglaDeNegocioException, ValorInvalidoException
+│   │   ├── exception/                     # DomainException (base), ReglaDeNegocioException, ValorInvalidoException
 │   │   └── vo/Valores                     # utilidades para Value Objects
 │   └── infrastructure/
 │       ├── persistence/                   # configuración CQRS (ver persistencia-cqrs.md)
@@ -114,7 +114,7 @@ Las consultas **nunca** tocan el modelo de dominio ni la base de escritura.
 5. Un repositorio de escritura/lectura está en el lado equivocado.
 6. `query` depende de `command` o viceversa.
 7. Un bounded context depende de otro (solo pueden compartir `com.mueve.app.shared`).
-8. Una excepción del dominio no extiende `MueveException` (ver sección 9).
+8. Una excepción del dominio no extiende `DomainException` (ver sección 9).
 
 ## 7. Screaming architecture: guía de nombres
 
@@ -144,12 +144,12 @@ Las consultas **nunca** tocan el modelo de dominio ni la base de escritura.
 
 ## 9. Errores y códigos de error
 
-Toda excepción de la aplicación extiende `MueveException` y se crea con un valor del enum
+Toda excepción de la aplicación extiende `DomainException` y se crea con un valor del enum
 `CodigoError` (`shared/domain/errorcode`), que define **el código** que recibe el cliente y **el estado HTTP**:
 
 ```java
 // enum: USUARIO_NO_ENCONTRADO(404, "El usuario no existe")
-throw new MueveException(CodigoError.USUARIO_NO_ENCONTRADO);
+throw new DomainException(CodigoError.USUARIO_NO_ENCONTRADO);
 
 // excepción propia de un agregado, con un mensaje concreto
 public class ConductorConAntecedentesException extends ReglaDeNegocioException {
@@ -172,7 +172,7 @@ public class ConductorConAntecedentesException extends ReglaDeNegocioException {
 - Cualquier otro error responde `ERROR_INTERNO` (500) sin exponer el detalle, que queda en el log.
 
 Para un error nuevo: agregar el valor a `CodigoError` (con su estado y descripción) y una excepción que lo use.
-`ArquitecturaTest` falla si una excepción del dominio no extiende `MueveException`.
+`ArquitecturaTest` falla si una excepción del dominio no extiende `DomainException`.
 
 ## 10. Comunicación entre bounded contexts
 

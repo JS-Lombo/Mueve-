@@ -6,11 +6,11 @@ import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-class MueveExceptionTest {
+class DomainExceptionTest {
 
     @Test
     void sinMensajeUsaLaDescripcionDelCodigo() {
-        MueveException excepcion = new MueveException(CodigoError.USUARIO_NO_ENCONTRADO);
+        DomainException excepcion = new DomainException(CodigoError.USUARIO_NO_ENCONTRADO);
 
         assertThat(excepcion.getCodigo()).isEqualTo(CodigoError.USUARIO_NO_ENCONTRADO);
         assertThat(excepcion).hasMessage("El usuario no existe");
@@ -18,14 +18,14 @@ class MueveExceptionTest {
 
     @Test
     void conMensajeConservaElDetalle() {
-        MueveException excepcion = new MueveException(CodigoError.USUARIO_NO_ENCONTRADO, "No existe el usuario 42");
+        DomainException excepcion = new DomainException(CodigoError.USUARIO_NO_ENCONTRADO, "No existe el usuario 42");
 
         assertThat(excepcion).hasMessage("No existe el usuario 42");
     }
 
     @Test
     void elCodigoEsObligatorio() {
-        assertThatThrownBy(() -> new MueveException(null, "mensaje")).isInstanceOf(NullPointerException.class);
+        assertThatThrownBy(() -> new DomainException(null, "mensaje")).isInstanceOf(NullPointerException.class);
     }
 
     @Test

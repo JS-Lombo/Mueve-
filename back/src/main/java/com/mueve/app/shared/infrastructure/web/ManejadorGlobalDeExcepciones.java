@@ -1,7 +1,7 @@
 package com.mueve.app.shared.infrastructure.web;
 
 import com.mueve.app.shared.domain.errorcode.CodigoError;
-import com.mueve.app.shared.domain.exception.MueveException;
+import com.mueve.app.shared.domain.exception.DomainException;
 import com.mueve.app.shared.domain.exception.ValorInvalidoException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -24,7 +24,7 @@ import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExcep
  * }</pre>
  *
  * <ul>
- *   <li>{@link MueveException}: el estado y el código salen de su {@link CodigoError}.</li>
+ *   <li>{@link DomainException}: el estado y el código salen de su {@link CodigoError}.</li>
  *   <li>Errores propios de Spring MVC (JSON mal formado, ruta inexistente…): los resuelve
  *       {@link ResponseEntityExceptionHandler} y aquí se les agrega el código.</li>
  *   <li>Cualquier otra excepción: {@link CodigoError#ERROR_INTERNO}, sin exponer el detalle.</li>
@@ -38,8 +38,8 @@ public class ManejadorGlobalDeExcepciones extends ResponseEntityExceptionHandler
 
     private static final Logger log = LoggerFactory.getLogger(ManejadorGlobalDeExcepciones.class);
 
-    @ExceptionHandler(MueveException.class)
-    public ResponseEntity<ProblemDetail> manejarExcepcionDeMueve(MueveException excepcion) {
+    @ExceptionHandler(DomainException.class)
+    public ResponseEntity<ProblemDetail> manejarExcepcionDeDominio(DomainException excepcion) {
         CodigoError codigo = excepcion.getCodigo();
         if (codigo.getEstadoHttp() >= 500) {
             log.error("Error {}: {}", codigo, excepcion.getMessage(), excepcion);
