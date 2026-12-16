@@ -2,6 +2,7 @@ package com.mueve.app.autenticacion.usuario.command.shared.infrastructure.persis
 
 import com.mueve.app.autenticacion.shared.domain.vo.CorreoElectronicoVO;
 import com.mueve.app.autenticacion.shared.domain.vo.DocumentoIdentidadVO;
+import com.mueve.app.autenticacion.shared.domain.vo.IdentificadorGoogleVO;
 import com.mueve.app.autenticacion.shared.domain.vo.TipoDocumento;
 import com.mueve.app.autenticacion.usuario.command.shared.domain.Usuario;
 import com.mueve.app.autenticacion.usuario.command.shared.domain.UsuarioMadre;
@@ -12,6 +13,8 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
+
+import java.time.LocalDate;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -94,5 +97,17 @@ class UsuarioRepositorioAdapterIT extends PruebaIntegracion {
     @Test
     void buscarUnUsuarioInexistenteDevuelveVacio() {
         assertThat(usuarioRepositorio.buscarPorId(UsuarioId.nuevo())).isEmpty();
+    }
+
+    @Test
+    void debeGuardarLaCuentaDeGoogleEIndicarSiYaEstaRegistrada() {
+        IdentificadorGoogleVO cuentaGoogle = IdentificadorGoogleVO.of("google-" + UsuarioId.nuevo().valor());
+        Usuario usuario = UsuarioMadre.unUsuarioConGoogle(cuentaGoogle, LocalDate.of(1990, 1, 1), LocalDate.now());
+        assertThat(usuarioRepositorio.existeConCuentaGoogle(cuentaGoogle)).isFalse();
+
+        usuarioRepositorio.guardar(usuario);
+
+        assertThat(usuarioRepositorio.existeConCuentaGoogle(cuentaGoogle)).isTrue();
+        assertThat(usuarioRepositorio.buscarPorId(usuario.getId()).orElseThrow().getCuentaGoogle()).contains(cuentaGoogle);
     }
 }

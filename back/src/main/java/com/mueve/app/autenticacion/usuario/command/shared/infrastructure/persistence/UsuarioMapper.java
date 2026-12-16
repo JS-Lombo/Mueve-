@@ -4,6 +4,7 @@ import com.mueve.app.autenticacion.shared.domain.vo.ApellidoUsuarioVO;
 import com.mueve.app.autenticacion.shared.domain.vo.CorreoElectronicoVO;
 import com.mueve.app.autenticacion.shared.domain.vo.DocumentoIdentidadVO;
 import com.mueve.app.autenticacion.shared.domain.vo.FechaNacimientoVO;
+import com.mueve.app.autenticacion.shared.domain.vo.IdentificadorGoogleVO;
 import com.mueve.app.autenticacion.shared.domain.vo.NombreUsuarioVO;
 import com.mueve.app.autenticacion.shared.domain.vo.TelefonoVO;
 import com.mueve.app.autenticacion.shared.domain.vo.TipoDocumento;
@@ -30,7 +31,8 @@ class UsuarioMapper {
                 usuario.getDocumentoIdentidad().getNumero(),
                 usuario.getCorreoElectronico().getValor(),
                 usuario.getTelefono().getValor(),
-                usuario.getFechaNacimiento().getValor());
+                usuario.getFechaNacimiento().getValor(),
+                usuario.getCuentaGoogle().map(IdentificadorGoogleVO::getValor).orElse(null));
     }
 
     Usuario aModelo(UsuarioEntity entidad) {
@@ -42,6 +44,7 @@ class UsuarioMapper {
                 DocumentoIdentidadVO.of(TipoDocumento.valueOf(entidad.getTipoDocumento()), entidad.getNumeroDocumento()),
                 CorreoElectronicoVO.of(entidad.getCorreoElectronico()),
                 TelefonoVO.of(entidad.getTelefono()),
-                FechaNacimientoVO.of(entidad.getFechaNacimiento()));
+                FechaNacimientoVO.of(entidad.getFechaNacimiento()),
+                entidad.getCuentaGoogle() == null ? null : IdentificadorGoogleVO.of(entidad.getCuentaGoogle()));
     }
 }

@@ -40,13 +40,47 @@ La **persona** que usa Mueve, sin decidir si es cliente o conductor.
 | `correoElectronico` | `CorreoElectronicoVO` | formato válido, máx. 254, en minúsculas. **Único** |
 | `telefono` | `TelefonoVO` | E.164: `+` opcional y 7–15 dígitos |
 | `fechaNacimiento` | `FechaNacimientoVO` | no futura, máx. 120 años. **Inmutable** |
+| `cuentaGoogle` (opcional) | `IdentificadorGoogleVO` | `sub` del ID token de Google. **Único e inmutable** |
 
-Comportamiento: `registrar(...)` (emite `UsuarioRegistrado`), `actualizarNombreCompleto`,
+Comportamiento: `registrar(...)` (emite `UsuarioRegistrado`), `registrarConGoogle(...)` (exige
+`EDAD_MINIMA` = 18 años, si no lanza `EdadMinimaNoCumplidaException`), `actualizarNombreCompleto`,
 `cambiarCorreoElectronico` (emite `CorreoElectronicoDeUsuarioCambiado` si cambia), `cambiarTelefono`,
 `nombreCompleto()`, `edadEn(fecha)`. Puerto: `UsuarioRepositorio`.
 
-Unicidad: correo y (tipo, número) de documento tienen `UNIQUE` en BD; el caso de uso de registro
-debe consultar `existeConCorreoElectronico` / `existeConDocumentoIdentidad` antes de guardar.
+Unicidad: correo, (tipo, número) de documento y cuenta de Google tienen `UNIQUE` en BD; el caso de uso
+de registro consulta `existeConCuentaGoogle`, `existeConCorreoElectronico` y `existeConDocumentoIdentidad`
+antes de guardar.
+
+### Registro de clientes con Google
+
+`POST /api/autenticacion/registro/cliente` (público, lo llama la app de clientes):
+
+```json
+{ "tokenGoogle": "<ID token>", "tipoDocumento": "CEDULA_CIUDADANIA", "numeroDocumento": "30111222",
+  "telefono": "+5491123456789", "fechaNacimiento": "1995-04-12", "nombre": null, "apellido": null }
+```
+
+1. `VerificadorDeCuentaGoogle` valida el token (firma, emisor, audiencia = IDs de cliente de las apps en
+   `MUEVE_GOOGLE_CLIENT_IDS`, vencimiento y correo verificado). Del token salen la cuenta, el correo y, si
+   no vienen en la solicitud, el nombre y el apellido.
+2. Rechaza la cuenta de Google, el correo o el documento si ya están registrados (409).
+3. `Usuario.registrarConGoogle` exige 18 años, con la fecha de hoy en hora de Argentina.
+4. Publica `PersonaRegistrada(usuarioId, CLIENTE)`. `autorizacion` (`OtorgarAccesoInicialHandler`) crea el
+   `UsuarioSistema` con el rol `CLIENTE`, en la **misma transacción**: si falla, no queda nadie registrado
+   a medias. Si la persona ya tenía cuenta (un cliente que se hace conductor), le agrega el rol.
+5. Responde `201 {"usuarioId": "..."}`.
+
+El rol lo decide el endpoint, nunca la app. El registro de conductores usará `/registro/conductor` con el
+perfil `CONDUCTOR`.
+
+| Error | Código | HTTP |
+|---|---|---|
+| Token inválido o vencido | `TOKEN_GOOGLE_INVALIDO` | 401 |
+| Correo de Google sin verificar | `CORREO_GOOGLE_NO_VERIFICADO` | 422 |
+| Cuenta, correo o documento repetido | `CUENTA_GOOGLE_YA_REGISTRADA`, `CORREO_ELECTRONICO_YA_REGISTRADO`, `DOCUMENTO_IDENTIDAD_YA_REGISTRADO` | 409 |
+| Menor de 18 años | `EDAD_MINIMA_NO_CUMPLIDA` | 422 |
+| Dato con formato inválido | `VALOR_INVALIDO` (+ `campo`) | 400 |
+| Falta el rol inicial en la base | `ROL_INICIAL_NO_CONFIGURADO` | 500 |
 
 ## `UsuarioSistema` (bounded context `autorizacion`)
 

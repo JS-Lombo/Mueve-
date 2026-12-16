@@ -2,6 +2,7 @@ package com.mueve.app.autenticacion.usuario.command.shared.infrastructure.persis
 
 import com.mueve.app.autenticacion.shared.domain.vo.CorreoElectronicoVO;
 import com.mueve.app.autenticacion.shared.domain.vo.DocumentoIdentidadVO;
+import com.mueve.app.autenticacion.shared.domain.vo.IdentificadorGoogleVO;
 import com.mueve.app.autenticacion.usuario.command.shared.domain.Usuario;
 import com.mueve.app.autenticacion.usuario.command.shared.domain.UsuarioRepositorio;
 import com.mueve.app.shared.domain.identificador.UsuarioId;
@@ -43,5 +44,10 @@ public class UsuarioRepositorioAdapter implements UsuarioRepositorio {
     public boolean existeConDocumentoIdentidad(DocumentoIdentidadVO documentoIdentidad) {
         return usuarioJpaRepository.existsByTipoDocumentoAndNumeroDocumento(
                 documentoIdentidad.getTipo().name(), documentoIdentidad.getNumero());
+    }
+
+    @Override
+    public boolean existeConCuentaGoogle(IdentificadorGoogleVO cuentaGoogle) {
+        return usuarioJpaRepository.existsByCuentaGoogle(cuentaGoogle.getValor());
     }
 }

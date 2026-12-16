@@ -12,4 +12,6 @@ public interface UsuarioJpaRepository extends RepositorioEscritura<UsuarioEntity
     boolean existsByCorreoElectronico(String correoElectronico);
 
     boolean existsByTipoDocumentoAndNumeroDocumento(String tipoDocumento, String numeroDocumento);
+
+    boolean existsByCuentaGoogle(String cuentaGoogle);
 }

@@ -24,7 +24,9 @@ com.mueve.app
 │       ├── persistence/                   # configuración CQRS (ver persistencia-cqrs.md)
 │       │   ├── escritura/                 # DataSource, EMF, TM, Flyway, RepositorioEscritura...
 │       │   └── lectura/                   # DataSource, EMF, TM, Flyway, RepositorioLectura...
-│       ├── security/
+│       ├── evento/PublicadorDeEventosSpring  # adaptador del puerto PublicadorDeEventos
+│       ├── reloj/ConfiguracionDeReloj     # Clock de la aplicación (hora de Argentina)
+│       ├── security/ConfiguracionDeSeguridad  # API sin sesión; registro público
 │       └── web/ManejadorGlobalDeExcepciones  # excepción -> respuesta problem+json con su código
 │
 └── <bounded_context>/                     # p. ej. envios
@@ -171,4 +173,28 @@ public class ConductorConAntecedentesException extends ReglaDeNegocioException {
 
 Para un error nuevo: agregar el valor a `CodigoError` (con su estado y descripción) y una excepción que lo use.
 `ArquitecturaTest` falla si una excepción del dominio no extiende `MueveException`.
+
+## 10. Comunicación entre bounded contexts
+
+Un bounded context no puede usar clases de otro (`ArquitecturaTest`). Cuando uno necesita que otro reaccione,
+publica un **evento de integración** del shared kernel (`shared/domain/evento`) por el puerto
+`PublicadorDeEventos`, y el otro lo escucha con `@EventListener` en un slice propio:
+
+```
+autenticacion: RegistrarClienteConGoogleHandler ──PersonaRegistrada(usuarioId, CLIENTE)──►
+autorizacion:  OtorgarAccesoInicialHandler (crea UsuarioSistema con el rol CLIENTE)
+```
+
+- El adaptador (`PublicadorDeEventosSpring`) usa los eventos de Spring: el suscriptor corre en el mismo hilo y
+  la misma transacción de escritura, así que si falla se deshace todo.
+- El evento lleva solo identificadores y tipos del shared kernel (`UsuarioId`, `PerfilDeAcceso`).
+- Cuando haga falta procesarlo de forma asíncrona o en otro servicio, se cambia el adaptador (outbox) sin tocar
+  los casos de uso.
+
+## 11. Seguridad HTTP
+
+`ConfiguracionDeSeguridad` (`shared/infrastructure/security`): API sin sesión (`STATELESS`), sin CSRF ni
+formularios. Solo son públicas `POST /api/autenticacion/registro/**` y `/actuator/health`; el resto exige
+autenticación y responde `401 NO_AUTENTICADO` o `403 ACCESO_DENEGADO` en el mismo formato problem+json.
+La emisión y validación del token propio de Mueve (JWT) se agrega en un cambio posterior.
 
