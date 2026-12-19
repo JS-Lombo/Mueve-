@@ -1,6 +1,6 @@
 package com.mueve.app.shared.infrastructure.web;
 
-import com.mueve.app.shared.domain.errorcode.CodigoError;
+import com.mueve.app.shared.domain.errorcode.ErrorCodeDePrueba;
 import com.mueve.app.shared.domain.exception.DomainException;
 import com.mueve.app.shared.domain.exception.ValorInvalidoException;
 import org.junit.jupiter.api.Test;
@@ -24,7 +24,7 @@ class ManejadorGlobalDeExcepcionesTest {
 
         @GetMapping("/no-encontrado")
         void noEncontrado() {
-            throw new DomainException(CodigoError.USUARIO_NO_ENCONTRADO, "No existe el usuario 42");
+            throw new DomainException(ErrorCodeDePrueba.RECURSO_DE_PRUEBA_NO_ENCONTRADO, "No existe el recurso 42");
         }
 
         @GetMapping("/valor-invalido")
@@ -54,9 +54,9 @@ class ManejadorGlobalDeExcepcionesTest {
     void debeResponderUnaExcepcionDeDominioConSuEstadoYCodigo() throws Exception {
         mockMvc.perform(get("/no-encontrado"))
                 .andExpect(status().isNotFound())
-                .andExpect(jsonPath("$.codigo").value("USUARIO_NO_ENCONTRADO"))
-                .andExpect(jsonPath("$.title").value("El usuario no existe"))
-                .andExpect(jsonPath("$.detail").value("No existe el usuario 42"));
+                .andExpect(jsonPath("$.codigo").value("RECURSO_DE_PRUEBA_NO_ENCONTRADO"))
+                .andExpect(jsonPath("$.title").value("El recurso de prueba no existe"))
+                .andExpect(jsonPath("$.detail").value("No existe el recurso 42"));
     }
 
     @Test

@@ -1,5 +1,6 @@
 package com.mueve.app.autenticacion.usuario.command.shared.domain;
 
+import com.mueve.app.autenticacion.shared.domain.errorcode.AutenticacionErrorCode;
 import com.mueve.app.autenticacion.shared.domain.vo.ApellidoUsuarioVO;
 import com.mueve.app.autenticacion.shared.domain.vo.CorreoElectronicoVO;
 import com.mueve.app.autenticacion.shared.domain.vo.IdentificadorGoogleVO;
@@ -8,7 +9,6 @@ import com.mueve.app.autenticacion.shared.domain.vo.TelefonoVO;
 import com.mueve.app.autenticacion.usuario.command.shared.domain.evento.CorreoElectronicoDeUsuarioCambiado;
 import com.mueve.app.autenticacion.usuario.command.shared.domain.evento.UsuarioRegistrado;
 import com.mueve.app.autenticacion.usuario.command.shared.domain.exception.EdadMinimaNoCumplidaException;
-import com.mueve.app.shared.domain.errorcode.CodigoError;
 import com.mueve.app.shared.domain.exception.ValorInvalidoException;
 
 import org.junit.jupiter.api.Test;
@@ -131,7 +131,7 @@ class UsuarioTest {
         assertThatThrownBy(() -> UsuarioMadre.unUsuarioConGoogle(cuentaGoogle, LocalDate.of(2008, 12, 17), hoy))
                 .isInstanceOf(EdadMinimaNoCumplidaException.class)
                 .hasMessage("Para registrarse hay que tener al menos 18 años")
-                .extracting("codigo").isEqualTo(CodigoError.EDAD_MINIMA_NO_CUMPLIDA);
+                .extracting("codigo").isEqualTo(AutenticacionErrorCode.EDAD_MINIMA_NO_CUMPLIDA);
     }
 
     @Test

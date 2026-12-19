@@ -1,6 +1,6 @@
 package com.mueve.app.autenticacion.shared.domain.exception;
 
-import com.mueve.app.shared.domain.errorcode.CodigoError;
+import com.mueve.app.autenticacion.shared.domain.errorcode.AutenticacionErrorCode;
 import com.mueve.app.shared.domain.exception.DomainException;
 
 /**
@@ -9,6 +9,6 @@ import com.mueve.app.shared.domain.exception.DomainException;
 public class TokenGoogleInvalidoException extends DomainException {
 
     public TokenGoogleInvalidoException() {
-        super(CodigoError.TOKEN_GOOGLE_INVALIDO);
+        super(AutenticacionErrorCode.TOKEN_GOOGLE_INVALIDO);
     }
 }

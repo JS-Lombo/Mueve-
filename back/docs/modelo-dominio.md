@@ -24,7 +24,8 @@ garantiza una restricción `UNIQUE` en la columna `usuario_id`, más la validaci
 | `RaizDeAgregado` | Base de los agregados: acumula eventos de dominio (`extraerEventos()`) y guarda la `version` de concurrencia optimista (`null` = nuevo) |
 | `EventoDeDominio` | Contrato de los eventos (`ocurridoEn()`); se publicarán con outbox para alimentar la base de lectura |
 | `ValorInvalidoException` | Dato mal formado (lo lanzan los Value Objects) |
-| `ReglaDeNegocioException` | Regla de negocio violada (p. ej. transición de estado no permitida) |
+| `DomainException` | Base de todas las excepciones; lleva un `ErrorCode` del enum de su bounded context |
+| `ErrorCode` / `ComunErrorCode` | Contrato de los códigos de error y los códigos generales (ver `arquitectura.md`, sección 9) |
 | `Valores` | Normalización de textos y `requerido(campo, valor)` |
 
 ## `Usuario` (bounded context `autenticacion`)

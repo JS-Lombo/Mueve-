@@ -17,8 +17,8 @@ com.mueve.app
 ├── MueveApplication.java                 # arranque (paquete raíz => escanea todo)
 ├── shared/                                # Shared kernel transversal
 │   ├── domain/
-│   │   ├── errorcode/CodigoError          # catálogo de códigos de error (estado HTTP + descripción)
-│   │   ├── exception/                     # DomainException (base), ReglaDeNegocioException, ValorInvalidoException
+│   │   ├── errorcode/                     # ErrorCode (contrato) y ComunErrorCode (códigos generales)
+│   │   ├── exception/                     # DomainException (base de todas), ValorInvalidoException
 │   │   └── vo/Valores                     # utilidades para Value Objects
 │   └── infrastructure/
 │       ├── persistence/                   # configuración CQRS (ver persistencia-cqrs.md)
@@ -31,7 +31,9 @@ com.mueve.app
 │
 └── <bounded_context>/                     # p. ej. envios
     ├── shared/                            # shared kernel DEL contexto (VOs, excepciones del contexto)
-    │   └── domain/...
+    │   └── domain/
+    │       ├── errorcode/<Contexto>ErrorCode  # p. ej. ConductorErrorCode: los códigos de error del contexto
+    │       └── ...
     └── <agregado>/                        # p. ej. envio
         ├── command/                       # ===== LADO DE ESCRITURA =====
         │   ├── <caso_de_uso>/             # vertical slice, p. ej. solicitar/
@@ -114,7 +116,8 @@ Las consultas **nunca** tocan el modelo de dominio ni la base de escritura.
 5. Un repositorio de escritura/lectura está en el lado equivocado.
 6. `query` depende de `command` o viceversa.
 7. Un bounded context depende de otro (solo pueden compartir `com.mueve.app.shared`).
-8. Una excepción del dominio no extiende `DomainException` (ver sección 9).
+8. Una excepción del dominio no extiende `DomainException`, o un código de error no es un enum `*ErrorCode` en
+   un paquete `shared.domain.errorcode` (ver sección 9).
 
 ## 7. Screaming architecture: guía de nombres
 
@@ -144,17 +147,30 @@ Las consultas **nunca** tocan el modelo de dominio ni la base de escritura.
 
 ## 9. Errores y códigos de error
 
-Toda excepción de la aplicación extiende `DomainException` y se crea con un valor del enum
-`CodigoError` (`shared/domain/errorcode`), que define **el código** que recibe el cliente y **el estado HTTP**:
+Toda excepción de la aplicación extiende **directamente** `DomainException` y se crea con un código de error,
+que define **el código** que recibe el cliente y **el estado HTTP**.
+
+Los códigos no están en un único enum: **cada bounded context tiene el suyo**, en su
+`shared/domain/errorcode`, que implementa el contrato `ErrorCode` del shared kernel:
+
+| Enum | Paquete | Ejemplos |
+|---|---|---|
+| `ComunErrorCode` | `shared.domain.errorcode` | `VALOR_INVALIDO`, `NO_AUTENTICADO`, `ERROR_INTERNO` (generales) |
+| `AutenticacionErrorCode` | `autenticacion.shared.domain.errorcode` | `USUARIO_NO_ENCONTRADO`, `EDAD_MINIMA_NO_CUMPLIDA` |
+| `AutorizacionErrorCode` | `autorizacion.shared.domain.errorcode` | `ROL_SIN_PERMISOS`, `USUARIO_SISTEMA_SIN_ROLES` |
+| `ConductorErrorCode` | `conductor.shared.domain.errorcode` | `CONDUCTOR_CON_ANTECEDENTES` |
 
 ```java
-// enum: USUARIO_NO_ENCONTRADO(404, "El usuario no existe")
-throw new DomainException(CodigoError.USUARIO_NO_ENCONTRADO);
+// conductor/shared/domain/errorcode/ConductorErrorCode.java
+public enum ConductorErrorCode implements ErrorCode {
+    CONDUCTOR_CON_ANTECEDENTES(422, "El conductor registra antecedentes penales"),
+    ...
+}
 
-// excepción propia de un agregado, con un mensaje concreto
-public class ConductorConAntecedentesException extends ReglaDeNegocioException {
+// excepción del contexto, con un mensaje concreto
+public class ConductorConAntecedentesException extends DomainException {
     public ConductorConAntecedentesException(ConductorId id) {
-        super(CodigoError.CONDUCTOR_CON_ANTECEDENTES, "No se puede aprobar al conductor " + id + "...");
+        super(ConductorErrorCode.CONDUCTOR_CON_ANTECEDENTES, "No se puede aprobar al conductor " + id + "...");
     }
 }
 ```
@@ -171,8 +187,13 @@ public class ConductorConAntecedentesException extends ReglaDeNegocioException {
   reciben `SOLICITUD_INVALIDA`, `RUTA_NO_ENCONTRADA` o `METODO_NO_PERMITIDO`.
 - Cualquier otro error responde `ERROR_INTERNO` (500) sin exponer el detalle, que queda en el log.
 
-Para un error nuevo: agregar el valor a `CodigoError` (con su estado y descripción) y una excepción que lo use.
-`ArquitecturaTest` falla si una excepción del dominio no extiende `DomainException`.
+Para un error nuevo: agregar el valor al enum `<Contexto>ErrorCode` de su bounded context (con su estado y
+descripción) y una excepción que lo use. Un contexto nuevo crea su propio enum en `shared/domain/errorcode`.
+
+- `ArquitecturaTest` falla si una excepción del dominio no extiende `DomainException`, o si un código de error
+  no es un enum terminado en `ErrorCode` dentro de un paquete `shared.domain.errorcode`.
+- `ErrorCodeTest` revisa juntos todos los enums: cada código tiene estado 4xx/5xx y descripción, y **ningún
+  nombre se repite entre contextos**, porque el cliente solo recibe el nombre.
 
 ## 10. Comunicación entre bounded contexts
 

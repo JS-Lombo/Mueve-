@@ -1,6 +1,7 @@
 package com.mueve.app.shared.infrastructure.security;
 
-import com.mueve.app.shared.domain.errorcode.CodigoError;
+import com.mueve.app.shared.domain.errorcode.ComunErrorCode;
+import com.mueve.app.shared.domain.errorcode.ErrorCode;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -39,14 +40,14 @@ public class ConfiguracionDeSeguridad {
                         .anyRequest().authenticated())
                 .exceptionHandling(errores -> errores
                         .authenticationEntryPoint((solicitud, respuesta, excepcion) ->
-                                responderError(respuesta, CodigoError.NO_AUTENTICADO))
+                                responderError(respuesta, ComunErrorCode.NO_AUTENTICADO))
                         .accessDeniedHandler((solicitud, respuesta, excepcion) ->
-                                responderError(respuesta, CodigoError.ACCESO_DENEGADO)));
+                                responderError(respuesta, ComunErrorCode.ACCESO_DENEGADO)));
         return http.build();
     }
 
     /** Responde problem+json desde el filtro de seguridad, donde no llega el manejador global de MVC. */
-    static void responderError(HttpServletResponse respuesta, CodigoError codigo) throws IOException {
+    static void responderError(HttpServletResponse respuesta, ErrorCode codigo) throws IOException {
         respuesta.setStatus(codigo.getEstadoHttp());
         respuesta.setContentType(MediaType.APPLICATION_PROBLEM_JSON_VALUE);
         respuesta.setCharacterEncoding(StandardCharsets.UTF_8.name());
