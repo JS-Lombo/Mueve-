@@ -1,5 +1,6 @@
 package com.mueve.app;
 
+import com.mueve.app.shared.domain.errorcode.ErrorCode;
 import com.mueve.app.shared.domain.exception.DomainException;
 import com.mueve.app.shared.infrastructure.persistence.escritura.EntidadEscrituraBase;
 import com.mueve.app.shared.infrastructure.persistence.escritura.RepositorioEscritura;
@@ -99,9 +100,20 @@ class ArquitecturaTest {
             .should().notDependOnEachOther()
             .ignoreDependency(alwaysTrue(), resideInAPackage("com.mueve.app.shared.."));
 
-    /** Toda excepción del dominio lleva un {@code CodigoError}: el manejador global sabe cómo responderla. */
+    /** Toda excepción del dominio lleva un {@code ErrorCode}: el manejador global sabe cómo responderla. */
     @ArchTest
     static final ArchRule lasExcepcionesDelDominioExtiendenDomainException = classes()
             .that().resideInAPackage("..domain..").and().areAssignableTo(RuntimeException.class)
             .should().beAssignableTo(DomainException.class);
+
+    /**
+     * Los códigos de error son enums que implementan {@code ErrorCode} en el paquete
+     * {@code shared.domain.errorcode} de su bounded context (o del shared kernel, si son generales).
+     */
+    @ArchTest
+    static final ArchRule losCodigosDeErrorSonEnumsEnElPaqueteErrorcode = classes()
+            .that().implement(ErrorCode.class)
+            .should().beEnums()
+            .andShould().resideInAPackage("..shared.domain.errorcode..")
+            .andShould().haveSimpleNameEndingWith("ErrorCode");
 }

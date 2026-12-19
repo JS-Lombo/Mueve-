@@ -1,6 +1,7 @@
 package com.mueve.app.shared.infrastructure.web;
 
-import com.mueve.app.shared.domain.errorcode.CodigoError;
+import com.mueve.app.shared.domain.errorcode.ComunErrorCode;
+import com.mueve.app.shared.domain.errorcode.ErrorCode;
 import com.mueve.app.shared.domain.exception.DomainException;
 import com.mueve.app.shared.domain.exception.ValorInvalidoException;
 import org.slf4j.Logger;
@@ -17,17 +18,17 @@ import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExcep
 
 /**
  * Traduce las excepciones a respuestas RFC 9457 ({@code application/problem+json}) con el
- * {@link CodigoError} en la propiedad {@value #PROPIEDAD_CODIGO}:
+ * {@link ErrorCode} en la propiedad {@value #PROPIEDAD_CODIGO}:
  *
  * <pre>{@code
  * { "status": 409, "title": "...", "detail": "...", "codigo": "CORREO_ELECTRONICO_YA_REGISTRADO" }
  * }</pre>
  *
  * <ul>
- *   <li>{@link DomainException}: el estado y el código salen de su {@link CodigoError}.</li>
+ *   <li>{@link DomainException}: el estado y el código salen de su {@link ErrorCode}.</li>
  *   <li>Errores propios de Spring MVC (JSON mal formado, ruta inexistente…): los resuelve
  *       {@link ResponseEntityExceptionHandler} y aquí se les agrega el código.</li>
- *   <li>Cualquier otra excepción: {@link CodigoError#ERROR_INTERNO}, sin exponer el detalle.</li>
+ *   <li>Cualquier otra excepción: {@link ComunErrorCode#ERROR_INTERNO}, sin exponer el detalle.</li>
  * </ul>
  */
 @RestControllerAdvice
@@ -40,7 +41,7 @@ public class ManejadorGlobalDeExcepciones extends ResponseEntityExceptionHandler
 
     @ExceptionHandler(DomainException.class)
     public ResponseEntity<ProblemDetail> manejarExcepcionDeDominio(DomainException excepcion) {
-        CodigoError codigo = excepcion.getCodigo();
+        ErrorCode codigo = excepcion.getCodigo();
         if (codigo.getEstadoHttp() >= 500) {
             log.error("Error {}: {}", codigo, excepcion.getMessage(), excepcion);
         }
@@ -54,7 +55,7 @@ public class ManejadorGlobalDeExcepciones extends ResponseEntityExceptionHandler
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ProblemDetail> manejarErrorInesperado(Exception excepcion) {
         log.error("Error inesperado", excepcion);
-        CodigoError codigo = CodigoError.ERROR_INTERNO;
+        ErrorCode codigo = ComunErrorCode.ERROR_INTERNO;
         return ResponseEntity.status(codigo.getEstadoHttp()).body(problemaCon(codigo, codigo.getDescripcion()));
     }
 
@@ -72,15 +73,15 @@ public class ManejadorGlobalDeExcepciones extends ResponseEntityExceptionHandler
         return respuesta;
     }
 
-    static CodigoError codigoParaEstado(HttpStatusCode estado) {
+    static ErrorCode codigoParaEstado(HttpStatusCode estado) {
         return switch (estado.value()) {
-            case 404 -> CodigoError.RUTA_NO_ENCONTRADA;
-            case 405 -> CodigoError.METODO_NO_PERMITIDO;
-            default -> estado.is5xxServerError() ? CodigoError.ERROR_INTERNO : CodigoError.SOLICITUD_INVALIDA;
+            case 404 -> ComunErrorCode.RUTA_NO_ENCONTRADA;
+            case 405 -> ComunErrorCode.METODO_NO_PERMITIDO;
+            default -> estado.is5xxServerError() ? ComunErrorCode.ERROR_INTERNO : ComunErrorCode.SOLICITUD_INVALIDA;
         };
     }
 
-    private static ProblemDetail problemaCon(CodigoError codigo, String detalle) {
+    private static ProblemDetail problemaCon(ErrorCode codigo, String detalle) {
         ProblemDetail problema = ProblemDetail.forStatusAndDetail(HttpStatusCode.valueOf(codigo.getEstadoHttp()), detalle);
         problema.setTitle(codigo.getDescripcion());
         problema.setProperty(PROPIEDAD_CODIGO, codigo.name());
