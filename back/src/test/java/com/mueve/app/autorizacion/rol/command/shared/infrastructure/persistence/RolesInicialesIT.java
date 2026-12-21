@@ -14,7 +14,7 @@ import static com.mueve.app.autorizacion.shared.domain.Permiso.PAGO_CONSULTAR;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Los roles con los que se registran las personas los crea la migración V10 y se cargan como cualquier rol.
+ * Los roles con los que se registran las personas los crea la migración V8 y se cargan como cualquier rol.
  */
 class RolesInicialesIT extends PruebaIntegracion {
 

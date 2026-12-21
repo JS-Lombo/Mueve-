@@ -6,7 +6,7 @@ import com.mueve.app.shared.domain.exception.DomainException;
 
 /**
  * No existe el rol que se asigna al registrarse con un perfil. Es un error de configuración del servidor
- * (los crea la migración V10), por eso responde 500.
+ * (los crea la migración V8), por eso responde 500.
  */
 public class RolInicialNoConfiguradoException extends DomainException {
 

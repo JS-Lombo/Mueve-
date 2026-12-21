@@ -138,7 +138,7 @@ Persistencia: `autorizacion.rol` (`UNIQUE (nombre)`) y `autorizacion.rol_permiso
 
 ### Roles iniciales
 
-La migración `V10` crea los roles con los que se registran las personas. **Los asigna el servidor** según la
+La migración `V8` crea los roles con los que se registran las personas. **Los asigna el servidor** según la
 app desde la que se registran, nunca un dato que envíe la app:
 
 | Rol | App | Permisos |

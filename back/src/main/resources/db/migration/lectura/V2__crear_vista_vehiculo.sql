@@ -3,6 +3,6 @@ CREATE TABLE conductor.vista_vehiculo (
     id             UUID         PRIMARY KEY,
     actualizado_en TIMESTAMPTZ  NOT NULL,
     conductor_id   UUID         NOT NULL,
-    placa          VARCHAR(6)   NOT NULL,
+    patente        VARCHAR(7)   NOT NULL,
     tipo           VARCHAR(20)  NOT NULL
 );
