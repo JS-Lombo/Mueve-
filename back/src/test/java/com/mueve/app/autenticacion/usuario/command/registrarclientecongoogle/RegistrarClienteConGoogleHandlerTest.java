@@ -55,7 +55,7 @@ class RegistrarClienteConGoogleHandlerTest {
     }
 
     private static RegistrarClienteConGoogleCommand unRegistro(String nombre, String apellido, LocalDate fechaNacimiento) {
-        return new RegistrarClienteConGoogleCommand(TOKEN, nombre, apellido, TipoDocumento.CEDULA_CIUDADANIA,
+        return new RegistrarClienteConGoogleCommand(TOKEN, nombre, apellido, TipoDocumento.DNI,
                 "30111222", "+5491123456789", fechaNacimiento);
     }
 

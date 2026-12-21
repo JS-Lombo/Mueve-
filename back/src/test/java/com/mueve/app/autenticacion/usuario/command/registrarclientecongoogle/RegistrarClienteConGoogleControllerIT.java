@@ -81,7 +81,7 @@ class RegistrarClienteConGoogleControllerIT extends PruebaIntegracion {
         return """
                 {
                   "tokenGoogle": "token-de-google",
-                  "tipoDocumento": "CEDULA_CIUDADANIA",
+                  "tipoDocumento": "DNI",
                   "numeroDocumento": "%s",
                   "telefono": "+5491123456789",
                   "fechaNacimiento": "%s"
