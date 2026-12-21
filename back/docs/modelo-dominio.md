@@ -37,9 +37,9 @@ La **persona** que usa Mueve, sin decidir si es cliente o conductor.
 | `id` | `UsuarioId` | UUID obligatorio |
 | `nombre` | `NombreUsuarioVO` | 2–50 caracteres, letras, espacios, `'`, `.`, `-` |
 | `apellido` | `ApellidoUsuarioVO` | mismas reglas que el nombre |
-| `documentoIdentidad` | `DocumentoIdentidadVO` (`TipoDocumento` + número) | 5–20 caracteres sin puntos ni guiones; CC y TI solo dígitos; CE y pasaporte alfanuméricos. **Inmutable** |
+| `documentoIdentidad` | `DocumentoIdentidadVO` (`TipoDocumento` + número) | `DNI` (argentinos y extranjeros con residencia): 7 u 8 dígitos; `PASAPORTE` (extranjeros sin DNI): 6–20 letras o dígitos. Se guarda sin puntos, espacios ni guiones. **Inmutable** |
 | `correoElectronico` | `CorreoElectronicoVO` | formato válido, máx. 254, en minúsculas. **Único** |
-| `telefono` | `TelefonoVO` | E.164: `+` opcional y 7–15 dígitos |
+| `telefono` | `TelefonoVO` | Celular argentino, guardado como `+549` + 10 dígitos (código de área y número). Acepta `011 2345-6789`, `+54 9 11 2345 6789`, etc.; no admite el `15` ni números de otros países |
 | `fechaNacimiento` | `FechaNacimientoVO` | no futura, máx. 120 años. **Inmutable** |
 | `cuentaGoogle` (opcional) | `IdentificadorGoogleVO` | `sub` del ID token de Google. **Único e inmutable** |
 
@@ -57,7 +57,7 @@ antes de guardar.
 `POST /api/autenticacion/registro/cliente` (público, lo llama la app de clientes):
 
 ```json
-{ "tokenGoogle": "<ID token>", "tipoDocumento": "CEDULA_CIUDADANIA", "numeroDocumento": "30111222",
+{ "tokenGoogle": "<ID token>", "tipoDocumento": "DNI", "numeroDocumento": "30111222",
   "telefono": "+5491123456789", "fechaNacimiento": "1995-04-12", "nombre": null, "apellido": null }
 ```
 

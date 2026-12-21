@@ -5,20 +5,18 @@ import com.mueve.app.shared.domain.vo.Valores;
 import lombok.EqualsAndHashCode;
 
 import java.util.Locale;
-import java.util.regex.Pattern;
 
 /**
- * Documento de identidad: tipo + número. Dos personas no pueden compartir el mismo documento.
- * El número se normaliza sin espacios, puntos ni guiones y en mayúsculas.
+ * Documento de identidad argentino: tipo ({@link TipoDocumento#DNI} o {@link TipoDocumento#PASAPORTE}) y
+ * número. Dos personas no pueden compartir el mismo documento.
+ *
+ * <p>El número se normaliza sin espacios, puntos ni guiones y en mayúsculas: el DNI "30.111.222" se guarda
+ * como "30111222". Los ceros a la izquierda del DNI se descartan ("07.123.456" es "7123456").
  */
 @EqualsAndHashCode
 public final class DocumentoIdentidadVO {
 
-    public static final int MIN = 5;
-    public static final int MAX = 20;
     private static final String CAMPO_NUMERO = "numeroDocumento";
-    private static final Pattern NUMERICO = Pattern.compile("^[0-9]+$");
-    private static final Pattern ALFANUMERICO = Pattern.compile("^[A-Z0-9]+$");
 
     private final TipoDocumento tipo;
     private final String numero;
@@ -29,14 +27,11 @@ public final class DocumentoIdentidadVO {
             throw new ValorInvalidoException(CAMPO_NUMERO, "es obligatorio");
         }
         String v = raw.replaceAll("[\\s.\\-]", "").toUpperCase(Locale.ROOT);
-        if (v.length() < MIN || v.length() > MAX) {
-            throw new ValorInvalidoException(CAMPO_NUMERO, "debe tener entre " + MIN + " y " + MAX + " caracteres");
+        if (tipo == TipoDocumento.DNI) {
+            v = v.replaceFirst("^0+", "");
         }
-        if (tipo.esSoloNumerico() && !NUMERICO.matcher(v).matches()) {
-            throw new ValorInvalidoException(CAMPO_NUMERO, "solo admite dígitos para " + tipo);
-        }
-        if (!ALFANUMERICO.matcher(v).matches()) {
-            throw new ValorInvalidoException(CAMPO_NUMERO, "solo admite letras y dígitos");
+        if (!tipo.admite(v)) {
+            throw new ValorInvalidoException(CAMPO_NUMERO, "el " + tipo + " " + tipo.getReglaDeFormato());
         }
         this.numero = v;
     }

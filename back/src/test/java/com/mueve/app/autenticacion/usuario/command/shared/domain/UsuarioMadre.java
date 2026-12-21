@@ -28,9 +28,9 @@ public final class UsuarioMadre {
                 UsuarioId.nuevo(),
                 NombreUsuarioVO.of("Ana María"),
                 ApellidoUsuarioVO.of("Gómez Pérez"),
-                DocumentoIdentidadVO.of(TipoDocumento.CEDULA_CIUDADANIA, String.valueOf(sufijo)),
+                DocumentoIdentidadVO.of(TipoDocumento.DNI, unDniAlAzar()),
                 CorreoElectronicoVO.of("ana." + sufijo + "@mueve.com"),
-                TelefonoVO.of("+573001234567"),
+                TelefonoVO.of("+5491123456789"),
                 FechaNacimientoVO.of(LocalDate.of(1995, 4, 12)));
     }
 
@@ -41,10 +41,15 @@ public final class UsuarioMadre {
                 cuentaGoogle,
                 NombreUsuarioVO.of("Ana"),
                 ApellidoUsuarioVO.of("Gómez"),
-                DocumentoIdentidadVO.of(TipoDocumento.CEDULA_CIUDADANIA, String.valueOf(sufijo)),
+                DocumentoIdentidadVO.of(TipoDocumento.DNI, String.valueOf(sufijo)),
                 CorreoElectronicoVO.of("ana." + sufijo + "@gmail.com"),
                 TelefonoVO.of("+5491123456789"),
                 FechaNacimientoVO.of(fechaNacimiento),
                 hoy);
+    }
+
+    /** DNI de 8 dígitos al azar, para no chocar con la restricción UNIQUE en las pruebas de integración. */
+    public static String unDniAlAzar() {
+        return String.valueOf(ThreadLocalRandom.current().nextLong(10_000_000L, 99_999_999L));
     }
 }

@@ -84,10 +84,10 @@ class UsuarioTest {
         Usuario usuario = UsuarioMadre.unUsuarioNuevo();
 
         usuario.actualizarNombreCompleto(NombreUsuarioVO.of("Lucía"), ApellidoUsuarioVO.of("Rojas"));
-        usuario.cambiarTelefono(TelefonoVO.of("3109876543"));
+        usuario.cambiarTelefono(TelefonoVO.of("0351 987-6543"));
 
         assertThat(usuario.nombreCompleto()).isEqualTo("Lucía Rojas");
-        assertThat(usuario.getTelefono().getValor()).isEqualTo("3109876543");
+        assertThat(usuario.getTelefono().getValor()).isEqualTo("+5493519876543");
     }
 
     @Test

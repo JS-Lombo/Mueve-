@@ -1,6 +1,7 @@
 package com.mueve.app.autenticacion.shared.domain.vo;
 
 import com.mueve.app.shared.domain.exception.ValorInvalidoException;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.NullAndEmptySource;
@@ -13,18 +14,36 @@ class TelefonoVOTest {
 
     @ParameterizedTest
     @CsvSource({
-            "'(+57) 300-123 4567', +573001234567",
-            "3001234567, 3001234567",
-            "6011234, 6011234"
+            "'+54 9 11 2345-6789', +5491123456789",
+            "+5491123456789, +5491123456789",
+            "+541123456789, +5491123456789",
+            "5491123456789, +5491123456789",
+            "'011 2345-6789', +5491123456789",
+            "'(11) 2345-6789', +5491123456789",
+            "'0351 456-7890', +5493514567890",
+            "'(2944) 15.4321', +5492944154321"
     })
-    void debeNormalizarTelefonosValidos(String entrada, String esperado) {
+    void guardaElCelularEnFormatoInternacional(String entrada, String esperado) {
         assertThat(TelefonoVO.of(entrada).getValor()).isEqualTo(esperado);
+    }
+
+    @Test
+    void elMismoCelularEscritoDeDistintasFormasEsElMismoTelefono() {
+        assertThat(TelefonoVO.of("011 2345-6789")).isEqualTo(TelefonoVO.of("+54 9 11 2345 6789"));
     }
 
     @ParameterizedTest
     @NullAndEmptySource
-    @ValueSource(strings = {"123456", "1234567890123456", "300ABC4567", "++573001234567", "57+3001234567"})
-    void debeRechazarTelefonosInvalidos(String telefono) {
+    @ValueSource(strings = {
+            "2345-6789",          // sin código de área
+            "011 15 2345-6789",   // con el 15 del formato local
+            "+573001234567",      // de otro país
+            "+54 9 0 11 2345 6789",
+            "4123456789",         // los códigos de área empiezan con 1, 2 o 3
+            "11ABC56789",
+            "++5491123456789"
+    })
+    void rechazaLoQueNoEsUnCelularArgentino(String telefono) {
         assertThatThrownBy(() -> TelefonoVO.of(telefono))
                 .isInstanceOf(ValorInvalidoException.class)
                 .extracting("campo").isEqualTo("telefono");
