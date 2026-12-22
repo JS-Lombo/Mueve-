@@ -5,8 +5,12 @@ import com.mueve.app.autorizacion.shared.domain.Permiso;
 import com.mueve.app.autorizacion.shared.domain.identificador.RolId;
 import com.mueve.app.autorizacion.shared.domain.vo.DescripcionRolVO;
 import com.mueve.app.autorizacion.shared.domain.vo.MotivoBloqueoVO;
+import com.mueve.app.autorizacion.shared.domain.vo.MotivoExcepcionDePermisoVO;
 import com.mueve.app.autorizacion.shared.domain.vo.NombreRolVO;
 import com.mueve.app.autorizacion.usuariosistema.command.shared.domain.evento.EstadoDeUsuarioSistemaCambiado;
+import com.mueve.app.autorizacion.usuariosistema.command.shared.domain.evento.PermisoConcedidoAUsuarioSistema;
+import com.mueve.app.autorizacion.usuariosistema.command.shared.domain.evento.PermisoRestablecidoEnUsuarioSistema;
+import com.mueve.app.autorizacion.usuariosistema.command.shared.domain.evento.PermisoRevocadoAUsuarioSistema;
 import com.mueve.app.autorizacion.usuariosistema.command.shared.domain.evento.RolAsignadoAUsuarioSistema;
 import com.mueve.app.autorizacion.usuariosistema.command.shared.domain.evento.RolRetiradoDeUsuarioSistema;
 import com.mueve.app.autorizacion.usuariosistema.command.shared.domain.evento.UsuarioSistemaCreado;
@@ -33,6 +37,10 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class UsuarioSistemaTest {
 
     private static final MotivoBloqueoVO MOTIVO = MotivoBloqueoVO.of("Suplantación de identidad");
+    private static final MotivoExcepcionDePermisoVO MOTIVO_EXCEPCION =
+            MotivoExcepcionDePermisoVO.of("Tres cancelaciones de viaje seguidas");
+    private static final MotivoExcepcionDePermisoVO OTRO_MOTIVO_EXCEPCION =
+            MotivoExcepcionDePermisoVO.of("Reclamo de un cliente en revisión");
     private static final Rol CLIENTE = rol("CLIENTE", ENVIO_CREAR, ENVIO_CONSULTAR);
     private static final Rol SOPORTE = rol("SOPORTE", ENVIO_CONSULTAR, USUARIO_BLOQUEAR);
     private static final Rol FINANZAS = rol("FINANZAS", PAGO_REEMBOLSAR);
@@ -151,9 +159,24 @@ class UsuarioSistemaTest {
 
     @Test
     void reconstituirExigeMotivoSoloSiEstaBloqueado() {
-        assertThatThrownBy(() -> UsuarioSistema.reconstituir(UsuarioSistemaId.nuevo(), 0L, UsuarioId.nuevo(), BLOQUEADO, null, Set.of(CLIENTE.getId())))
+        assertThatThrownBy(() -> UsuarioSistema.reconstituir(UsuarioSistemaId.nuevo(), 0L, UsuarioId.nuevo(), BLOQUEADO, null, Set.of(CLIENTE.getId()), Set.of()))
                 .isInstanceOf(ValorInvalidoException.class);
-        assertThatThrownBy(() -> UsuarioSistema.reconstituir(UsuarioSistemaId.nuevo(), 0L, UsuarioId.nuevo(), ACTIVO, MOTIVO, Set.of(CLIENTE.getId())))
+        assertThatThrownBy(() -> UsuarioSistema.reconstituir(UsuarioSistemaId.nuevo(), 0L, UsuarioId.nuevo(), ACTIVO, MOTIVO, Set.of(CLIENTE.getId()), Set.of()))
+                .isInstanceOf(ValorInvalidoException.class);
+    }
+
+    @Test
+    void reconstituirRechazaDosExcepcionesParaElMismoPermiso() {
+        List<ExcepcionDePermiso> excepciones = List.of(
+                ExcepcionDePermiso.concesion(PAGO_REEMBOLSAR, MOTIVO_EXCEPCION),
+                ExcepcionDePermiso.revocacion(PAGO_REEMBOLSAR, MOTIVO_EXCEPCION));
+
+        assertThatThrownBy(() -> UsuarioSistema.reconstituir(UsuarioSistemaId.nuevo(), 0L, UsuarioId.nuevo(), ACTIVO,
+                null, Set.of(CLIENTE.getId()), excepciones))
+                .isInstanceOf(ValorInvalidoException.class)
+                .extracting("campo").isEqualTo("excepcionesDePermiso");
+        assertThatThrownBy(() -> UsuarioSistema.reconstituir(UsuarioSistemaId.nuevo(), 0L, UsuarioId.nuevo(), ACTIVO,
+                null, Set.of(CLIENTE.getId()), Arrays.asList((ExcepcionDePermiso) null)))
                 .isInstanceOf(ValorInvalidoException.class);
     }
 
@@ -265,6 +288,138 @@ class UsuarioSistemaTest {
         UsuarioSistema usuarioSistema = unUsuarioSistemaActivo();
 
         assertThatThrownBy(() -> usuarioSistema.getRoles().add(SOPORTE.getId()))
+                .isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    // ---- Excepciones de permiso por cuenta ----
+
+    @Test
+    void revocarUnPermisoDelRolSoloAfectaAEsaCuenta() {
+        UsuarioSistema afectada = unUsuarioSistemaActivo();
+        UsuarioSistema otra = unUsuarioSistemaActivo();
+
+        afectada.revocarPermiso(ENVIO_CREAR, MOTIVO_EXCEPCION);
+
+        assertThat(afectada.permisos(List.of(CLIENTE))).containsExactly(ENVIO_CONSULTAR);
+        assertThat(afectada.puede(ENVIO_CREAR, List.of(CLIENTE))).isFalse();
+        assertThat(otra.puede(ENVIO_CREAR, List.of(CLIENTE))).isTrue();
+        assertThat(CLIENTE.tienePermiso(ENVIO_CREAR)).isTrue();
+        assertThat(afectada.excepcionDe(ENVIO_CREAR))
+                .contains(ExcepcionDePermiso.revocacion(ENVIO_CREAR, MOTIVO_EXCEPCION));
+        assertThat(afectada.extraerEventos())
+                .singleElement()
+                .isInstanceOfSatisfying(PermisoRevocadoAUsuarioSistema.class, evento -> {
+                    assertThat(evento.permiso()).isEqualTo(ENVIO_CREAR);
+                    assertThat(evento.motivo()).isEqualTo(MOTIVO_EXCEPCION.getValor());
+                });
+    }
+
+    @Test
+    void concederUnPermisoQueSusRolesNoDan() {
+        UsuarioSistema usuarioSistema = unUsuarioSistemaActivo();
+
+        usuarioSistema.concederPermiso(PAGO_REEMBOLSAR, MOTIVO_EXCEPCION);
+
+        assertThat(usuarioSistema.permisos(List.of(CLIENTE)))
+                .containsExactlyInAnyOrder(ENVIO_CREAR, ENVIO_CONSULTAR, PAGO_REEMBOLSAR);
+        assertThat(usuarioSistema.puede(PAGO_REEMBOLSAR, List.of(CLIENTE))).isTrue();
+        assertThat(usuarioSistema.extraerEventos())
+                .singleElement()
+                .isInstanceOf(PermisoConcedidoAUsuarioSistema.class);
+    }
+
+    @Test
+    void unaExcepcionSigueVigenteAunqueCambieElRol() {
+        Rol conductor = rol("CONDUCTOR", ENVIO_CONSULTAR);
+        UsuarioSistema usuarioSistema = UsuarioSistema.crearPara(UsuarioSistemaId.nuevo(), UsuarioId.nuevo(),
+                Set.of(conductor.getId()));
+        usuarioSistema.revocarPermiso(ENVIO_CREAR, MOTIVO_EXCEPCION);
+
+        conductor.agregarPermiso(ENVIO_CREAR);
+
+        assertThat(usuarioSistema.puede(ENVIO_CREAR, List.of(conductor))).isFalse();
+    }
+
+    @Test
+    void revocarReemplazaUnaConcesionDelMismoPermiso() {
+        UsuarioSistema usuarioSistema = unUsuarioSistemaActivo();
+        usuarioSistema.concederPermiso(PAGO_REEMBOLSAR, MOTIVO_EXCEPCION);
+
+        usuarioSistema.revocarPermiso(PAGO_REEMBOLSAR, OTRO_MOTIVO_EXCEPCION);
+
+        assertThat(usuarioSistema.getExcepcionesDePermiso())
+                .containsExactly(ExcepcionDePermiso.revocacion(PAGO_REEMBOLSAR, OTRO_MOTIVO_EXCEPCION));
+        assertThat(usuarioSistema.puede(PAGO_REEMBOLSAR, List.of(CLIENTE))).isFalse();
+    }
+
+    @Test
+    void repetirLaMismaExcepcionNoCambiaNadaPeroCambiarElMotivoSi() {
+        UsuarioSistema usuarioSistema = unUsuarioSistemaActivo();
+        usuarioSistema.revocarPermiso(ENVIO_CREAR, MOTIVO_EXCEPCION);
+        usuarioSistema.extraerEventos();
+
+        usuarioSistema.revocarPermiso(ENVIO_CREAR, MOTIVO_EXCEPCION);
+        assertThat(usuarioSistema.extraerEventos()).isEmpty();
+
+        usuarioSistema.revocarPermiso(ENVIO_CREAR, OTRO_MOTIVO_EXCEPCION);
+        assertThat(usuarioSistema.extraerEventos()).singleElement().isInstanceOf(PermisoRevocadoAUsuarioSistema.class);
+        assertThat(usuarioSistema.excepcionDe(ENVIO_CREAR).orElseThrow().getMotivo()).isEqualTo(OTRO_MOTIVO_EXCEPCION);
+    }
+
+    @Test
+    void restablecerVuelveALosPermisosDeSusRoles() {
+        UsuarioSistema usuarioSistema = unUsuarioSistemaActivo();
+        usuarioSistema.revocarPermiso(ENVIO_CREAR, MOTIVO_EXCEPCION);
+        usuarioSistema.extraerEventos();
+
+        usuarioSistema.restablecerPermiso(ENVIO_CREAR);
+
+        assertThat(usuarioSistema.puede(ENVIO_CREAR, List.of(CLIENTE))).isTrue();
+        assertThat(usuarioSistema.getExcepcionesDePermiso()).isEmpty();
+        assertThat(usuarioSistema.extraerEventos())
+                .singleElement()
+                .isInstanceOfSatisfying(PermisoRestablecidoEnUsuarioSistema.class,
+                        evento -> assertThat(evento.permiso()).isEqualTo(ENVIO_CREAR));
+    }
+
+    @Test
+    void restablecerUnPermisoSinExcepcionNoCambiaNada() {
+        UsuarioSistema usuarioSistema = unUsuarioSistemaActivo();
+
+        usuarioSistema.restablecerPermiso(ENVIO_CREAR);
+
+        assertThat(usuarioSistema.extraerEventos()).isEmpty();
+    }
+
+    @Test
+    void unPermisoConcedidoNoSirveSiLaCuentaNoPuedeOperar() {
+        UsuarioSistema usuarioSistema = unUsuarioSistemaActivo();
+        usuarioSistema.concederPermiso(PAGO_REEMBOLSAR, MOTIVO_EXCEPCION);
+        usuarioSistema.bloquear(MOTIVO);
+
+        assertThat(usuarioSistema.puede(PAGO_REEMBOLSAR, List.of(CLIENTE))).isFalse();
+    }
+
+    @Test
+    void lasExcepcionesExigenPermisoYMotivo() {
+        UsuarioSistema usuarioSistema = unUsuarioSistemaActivo();
+
+        assertThatThrownBy(() -> usuarioSistema.revocarPermiso(ENVIO_CREAR, null))
+                .isInstanceOf(ValorInvalidoException.class)
+                .extracting("campo").isEqualTo("motivoExcepcionDePermiso");
+        assertThatThrownBy(() -> usuarioSistema.concederPermiso(null, MOTIVO_EXCEPCION))
+                .isInstanceOf(ValorInvalidoException.class);
+        assertThatThrownBy(() -> usuarioSistema.restablecerPermiso(null))
+                .isInstanceOf(ValorInvalidoException.class);
+        assertThat(usuarioSistema.getExcepcionesDePermiso()).isEmpty();
+    }
+
+    @Test
+    void lasExcepcionesExpuestasNoSePuedenModificarDesdeFuera() {
+        UsuarioSistema usuarioSistema = unUsuarioSistemaActivo();
+
+        assertThatThrownBy(() -> usuarioSistema.getExcepcionesDePermiso()
+                .add(ExcepcionDePermiso.concesion(PAGO_REEMBOLSAR, MOTIVO_EXCEPCION)))
                 .isInstanceOf(UnsupportedOperationException.class);
     }
 }
