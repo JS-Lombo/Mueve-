@@ -123,3 +123,26 @@ Respuesta `200` (nombres de OAuth 2, para usar librerías estándar en las apps)
 | La cuenta está desactivada o bloqueada | `CUENTA_SIN_ACCESO` | 403 | Muestra que la cuenta no está habilitada |
 
 La duración de la sesión se configura con `mueve.seguridad.sesion.duracion` (por defecto `30d`).
+
+## Renovar y cerrar sesión
+
+Los dos endpoints son públicos: la sesión se identifica con el refresh token, así funcionan aunque el token de
+acceso ya haya vencido.
+
+`POST /api/autenticacion/sesion/renovar` con `{ "refreshToken": "..." }` responde `200` con el mismo cuerpo
+que el inicio de sesión: un token de acceso nuevo y un refresh token nuevo. La app **debe reemplazar** el
+refresh token guardado por el nuevo: el anterior ya no sirve.
+
+| Caso | Respuesta |
+|---|---|
+| Token vigente y cuenta activa | `200`, tokens nuevos y la sesión vale 30 días más |
+| Token inventado, mal formado o de una sesión cerrada o vencida | `401 TOKEN_DE_RENOVACION_INVALIDO` |
+| Token ya rotado (reutilizado) | `401 TOKEN_DE_RENOVACION_INVALIDO` y **la sesión se cierra** |
+| Cuenta desactivada o bloqueada | `403 CUENTA_SIN_ACCESO`; la sesión no rota |
+
+El cierre por reutilización tiene que quedar guardado aunque la respuesta sea un error. Por eso el caso de uso
+devuelve el rechazo como resultado vacío y el controlador lanza el error después de confirmar la transacción.
+
+`POST /api/autenticacion/sesion/cerrar` con `{ "refreshToken": "..." }` responde siempre `204`. Solo cierra la
+sesión si el token es el vigente, y no revela si existía. El token de acceso que la app ya tenía vale hasta que
+vence (como máximo 15 minutos), así que la app tiene que borrar los dos tokens.
