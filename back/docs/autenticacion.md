@@ -1,0 +1,59 @@
+# Autenticación y sesión
+
+Cómo una persona prueba quién es ante la API de Mueve y cómo se mantiene su sesión.
+
+## Resumen
+
+| Pieza | Qué es | Dónde vive | Duración |
+|---|---|---|---|
+| **ID token de Google** | Lo que la app obtiene al iniciar sesión con Google. Solo sirve para identificar a la persona una vez | Lo verifica `VerificadorDeCuentaGoogleAdapter`; nunca se acepta como credencial de la API | El que fija Google |
+| **Token de acceso** | JWT firmado por Mueve (RS256) que la app envía en cada request: `Authorization: Bearer <jwt>` | No se guarda en el servidor | 15 minutos |
+| **Refresh token** | Valor opaco para pedir un nuevo token de acceso sin volver a iniciar sesión | Hasheado en la base de escritura, rotado en cada uso | 30 días, renovables |
+
+## Token de acceso
+
+Lo emite `EmisorDeTokenDeAcceso` (puerto de `autenticacion`, adaptador `EmisorDeTokenDeAccesoJwt`) y lo valida
+la cadena de seguridad en cada request con el `JwtDecoder` de `ConfiguracionDeTokenDeAcceso`.
+
+| Claim | Valor |
+|---|---|
+| `iss` | `mueve` (configurable) |
+| `aud` | `mueve-api` |
+| `sub` | `UsuarioId` de la persona |
+| `iat` / `exp` | Emisión y vencimiento (15 minutos después) |
+| `jti` | Identificador único del token |
+
+La cabecera lleva `alg: RS256` y `kid` (identificador de la clave), para poder rotar claves sin cortar sesiones.
+
+**El token no lleva permisos ni datos personales.** Los permisos se consultan en el servidor en cada request,
+así un bloqueo o un permiso revocado se aplica sin esperar a que el token venza.
+
+Un token ausente, mal firmado, vencido, de otro emisor o para otra audiencia responde `401` con el código
+`NO_AUTENTICADO`.
+
+### Claves de firma
+
+El backend firma con una clave **privada** RSA y verifica con la **pública**. La pública se publica en
+`GET /.well-known/jwks.json` (formato JWKS), para que cualquier otro servicio pueda verificar tokens sin poder
+emitirlos.
+
+| Variable de entorno | Qué es |
+|---|---|
+| `MUEVE_TOKEN_CLAVE_PRIVADA` | Clave privada RSA en PEM, formato PKCS#8 (`-----BEGIN PRIVATE KEY-----`) |
+| `MUEVE_TOKEN_CLAVE_PUBLICA` | Clave pública RSA en PEM, formato X.509 (`-----BEGIN PUBLIC KEY-----`) |
+| `MUEVE_TOKEN_ID_CLAVE` | `kid` de la clave (por defecto `mueve-1`). Cambiarlo al rotar claves |
+| `MUEVE_TOKEN_EMISOR` | Claim `iss` (por defecto `mueve`) |
+
+Las dos claves van juntas: configurar solo una impide arrancar. Los saltos de línea del PEM pueden escribirse
+como `\n` en una sola línea, como suele pedir una variable de entorno.
+
+Para generar un par:
+
+```powershell
+openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out clave-privada.pem
+openssl rsa -in clave-privada.pem -pubout -out clave-publica.pem
+```
+
+**En desarrollo** se pueden dejar vacías: la aplicación genera un par al arrancar y avisa en el log. Los tokens
+emitidos dejan de valer al reiniciar. **En cualquier otro entorno hay que configurarlas**, y la privada nunca
+se versiona.
