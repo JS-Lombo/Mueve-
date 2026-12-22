@@ -4,12 +4,13 @@ import com.mueve.app.shared.domain.errorcode.ErrorCode;
 
 /**
  * Códigos de error del bounded context {@code autenticacion}: la persona ({@code Usuario}), su registro y
- * el inicio de sesión con Google.
+ * el inicio de sesión con Google y la sesión.
  */
 public enum AutenticacionErrorCode implements ErrorCode {
 
     // 401: no se pudo comprobar la identidad
     TOKEN_GOOGLE_INVALIDO(401, "El token de Google no es válido o está vencido"),
+    TOKEN_DE_RENOVACION_INVALIDO(401, "La sesión venció o no es válida: hay que iniciar sesión de nuevo"),
 
     // 404: lo buscado no existe
     USUARIO_NO_ENCONTRADO(404, "El usuario no existe"),
