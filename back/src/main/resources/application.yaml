@@ -7,6 +7,13 @@ spring:
   threads:
     virtual:
       enabled: true
+  # Caché en memoria (Caffeine) del acceso de cada persona: cuenta activa y permisos efectivos.
+  # Se invalida al guardar una cuenta o un rol; el vencimiento solo cubre a las demás instancias.
+  cache:
+    type: caffeine
+    cache-names: accesos
+    caffeine:
+      spec: maximumSize=100000,expireAfterWrite=2m
 
 # ---------------------------------------------------------------------------
 # CQRS: dos bases de datos PostgreSQL

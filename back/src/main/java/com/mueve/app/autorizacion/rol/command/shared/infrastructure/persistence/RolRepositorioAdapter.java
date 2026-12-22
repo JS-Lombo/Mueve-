@@ -4,6 +4,7 @@ import com.mueve.app.autorizacion.rol.command.shared.domain.Rol;
 import com.mueve.app.autorizacion.rol.command.shared.domain.RolRepositorio;
 import com.mueve.app.autorizacion.shared.domain.identificador.RolId;
 import com.mueve.app.autorizacion.shared.domain.vo.NombreRolVO;
+import com.mueve.app.autorizacion.shared.infrastructure.acceso.CacheDeAccesos;
 import org.springframework.stereotype.Component;
 
 import java.util.Collection;
@@ -18,15 +19,19 @@ public class RolRepositorioAdapter implements RolRepositorio {
 
     private final RolJpaRepository rolJpaRepository;
     private final RolMapper rolMapper;
+    private final CacheDeAccesos cacheDeAccesos;
 
-    public RolRepositorioAdapter(RolJpaRepository rolJpaRepository, RolMapper rolMapper) {
+    public RolRepositorioAdapter(RolJpaRepository rolJpaRepository, RolMapper rolMapper, CacheDeAccesos cacheDeAccesos) {
         this.rolJpaRepository = rolJpaRepository;
         this.rolMapper = rolMapper;
+        this.cacheDeAccesos = cacheDeAccesos;
     }
 
     @Override
     public void guardar(Rol rol) {
         rolJpaRepository.saveAndFlush(rolMapper.aEntidad(rol));
+        // Un rol lo comparten muchas personas: se olvidan todos los accesos.
+        cacheDeAccesos.invalidarTodos();
     }
 
     @Override

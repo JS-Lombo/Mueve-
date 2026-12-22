@@ -146,3 +146,32 @@ devuelve el rechazo como resultado vacío y el controlador lanza el error despu�
 `POST /api/autenticacion/sesion/cerrar` con `{ "refreshToken": "..." }` responde siempre `204`. Solo cierra la
 sesión si el token es el vigente, y no revela si existía. El token de acceso que la app ya tenía vale hasta que
 vence (como máximo 15 minutos), así que la app tiene que borrar los dos tokens.
+
+## Acceso en cada request y caché en memoria
+
+El token de acceso **no lleva permisos**, solo quién es la persona (`sub`). En cada request,
+`ConvertidorDeTokenDeAcceso` consulta su acceso actual con el puerto `ConsultaDeAcceso`:
+
+- si la cuenta puede usar la aplicación, recibe la autoridad `CUENTA_ACTIVA`;
+- y cada permiso efectivo (roles + concedidos − revocados) como autoridad con su nombre, por ejemplo
+  `ENVIO_CREAR`, para proteger un endpoint con `hasAuthority("ENVIO_CREAR")`.
+
+Toda ruta protegida exige `CUENTA_ACTIVA`: una cuenta desactivada, bloqueada o inexistente recibe
+`403 ACCESO_DENEGADO` aunque su token siga vigente.
+
+Para no ir a la base en cada request, el acceso se guarda en una caché en memoria (Caffeine), la caché
+`accesos`:
+
+| Qué | Valor |
+|---|---|
+| Clave | `UsuarioId` |
+| Valor | cuenta activa y permisos efectivos (vacío si no tiene cuenta) |
+| Invalidación | al guardar la cuenta de una persona (su entrada) o un rol (todas), después de confirmar la transacción |
+| Vencimiento | `expireAfterWrite=2m`, máximo 100 000 entradas (`spring.cache.caffeine.spec`) |
+
+Invalidar recién al confirmar evita que otro request vuelva a cargar el valor viejo mientras la transacción
+sigue abierta.
+
+**Límite con varias instancias:** la caché es local a cada instancia. Un bloqueo se aplica en el acto en la
+instancia que lo guardó, y en las demás cuando vence la entrada (como máximo 2 minutos). Para aplicarlo en todas
+a la vez hace falta una caché compartida (Redis) o avisar la invalidación por un bus de eventos.
