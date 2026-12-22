@@ -85,8 +85,8 @@ perfil `CONDUCTOR`.
 
 ## `UsuarioSistema` (bounded context `autorizacion`)
 
-La **cuenta de la persona dentro de la aplicación**. Aquí vive el estado (no en `Usuario`), porque
-bloquear o desactivar el acceso no cambia quién es la persona.
+La **cuenta de la persona dentro de la aplicación**. Aquí viven el estado, los roles y los permisos (no en
+`Usuario`), porque bloquear o desactivar el acceso, o cambiar lo que puede hacer, no cambia quién es la persona.
 
 ```
 ACTIVO ──desactivar()──► DESACTIVADO ──reactivar()──► ACTIVO
@@ -102,11 +102,25 @@ ACTIVO / DESACTIVADO ──bloquear(motivo)──► BLOQUEADO ──desbloquear
 - **Roles**: la cuenta tiene **al menos un** `RolId` (referencia por identidad al agregado `Rol`).
   `asignarRol` emite `RolAsignadoAUsuarioSistema` si no lo tenía; `retirarRol` emite
   `RolRetiradoDeUsuarioSistema` si lo tenía, y retirar el último lanza `UsuarioSistemaSinRolesException`.
-- **Permisos**: `permisos(rolesCargados)` es la unión de los permisos de sus roles (los roles cargados que la
-  cuenta no tiene se ignoran). `puede(permiso, rolesCargados)` exige además que la cuenta pueda operar: una
-  cuenta desactivada o bloqueada no puede nada aunque sus roles conserven los permisos.
+- **Excepciones de permiso**: a una cuenta puntual se le puede quitar o dar un permiso sin tocar su rol,
+  que comparten todas las demás. Por ejemplo, que un conductor deje de aceptar viajes mientras se revisa
+  un reclamo. Cada `ExcepcionDePermiso` guarda el permiso, el tipo (`CONCEDIDO` o `REVOCADO`) y un
+  `MotivoExcepcionDePermisoVO` obligatorio (5–255 caracteres). Hay como máximo una excepción por permiso.
+  - `revocarPermiso(permiso, motivo)` emite `PermisoRevocadoAUsuarioSistema`; `concederPermiso(permiso, motivo)`
+    emite `PermisoConcedidoAUsuarioSistema`. Cada una reemplaza la excepción contraria del mismo permiso;
+    repetir la misma excepción con el mismo motivo no cambia nada.
+  - `restablecerPermiso(permiso)` quita la excepción y emite `PermisoRestablecidoEnUsuarioSistema`: la cuenta
+    vuelve a tener el permiso solo si sus roles se lo dan.
+  - Una excepción sigue vigente aunque cambie el rol: si se revocó un permiso a una cuenta, agregarlo al rol
+    no se lo devuelve.
+- **Permisos efectivos**: `permisos(rolesCargados)` son los de sus roles, **más los concedidos, menos los
+  revocados** (los roles cargados que la cuenta no tiene se ignoran). Así, quitar un permiso de un rol afecta a
+  todas las cuentas con ese rol, y una excepción afecta solo a una. `puede(permiso, rolesCargados)` exige además
+  que la cuenta pueda operar: una cuenta desactivada o bloqueada no puede nada, aunque tenga el permiso.
 - Persistencia de los roles: `autorizacion.usuario_sistema_rol`, con clave foránea a `rol` (mismo bounded
   context): no se puede asignar un rol inexistente ni borrar uno que tenga cuentas.
+- Persistencia de las excepciones: `autorizacion.usuario_sistema_excepcion_permiso`, con clave primaria
+  (cuenta, permiso) y `CHECK` del tipo.
 
 Puerto: `UsuarioSistemaRepositorio`.
 

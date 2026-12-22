@@ -4,7 +4,11 @@ import com.mueve.app.autorizacion.rol.command.shared.domain.Rol;
 import com.mueve.app.autorizacion.shared.domain.Permiso;
 import com.mueve.app.autorizacion.shared.domain.identificador.RolId;
 import com.mueve.app.autorizacion.shared.domain.vo.MotivoBloqueoVO;
+import com.mueve.app.autorizacion.shared.domain.vo.MotivoExcepcionDePermisoVO;
 import com.mueve.app.autorizacion.usuariosistema.command.shared.domain.evento.EstadoDeUsuarioSistemaCambiado;
+import com.mueve.app.autorizacion.usuariosistema.command.shared.domain.evento.PermisoConcedidoAUsuarioSistema;
+import com.mueve.app.autorizacion.usuariosistema.command.shared.domain.evento.PermisoRestablecidoEnUsuarioSistema;
+import com.mueve.app.autorizacion.usuariosistema.command.shared.domain.evento.PermisoRevocadoAUsuarioSistema;
 import com.mueve.app.autorizacion.usuariosistema.command.shared.domain.evento.RolAsignadoAUsuarioSistema;
 import com.mueve.app.autorizacion.usuariosistema.command.shared.domain.evento.RolRetiradoDeUsuarioSistema;
 import com.mueve.app.autorizacion.usuariosistema.command.shared.domain.evento.UsuarioSistemaCreado;
@@ -16,8 +20,10 @@ import com.mueve.app.shared.domain.modelo.RaizDeAgregado;
 
 import java.time.Instant;
 import java.util.Collection;
+import java.util.EnumMap;
 import java.util.EnumSet;
 import java.util.HashSet;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
@@ -29,8 +35,12 @@ import static com.mueve.app.autorizacion.usuariosistema.command.shared.domain.Es
 import static com.mueve.app.shared.domain.vo.Valores.requerido;
 
 /**
- * Cuenta de una persona ({@link UsuarioId}) dentro de la aplicación: controla si puede operar
- * y qué roles tiene; sus permisos son la unión de los permisos de sus roles.
+ * Cuenta de una persona ({@link UsuarioId}) dentro de la aplicación: controla si puede operar,
+ * qué roles tiene y qué permisos tiene o deja de tener por fuera de ellos.
+ *
+ * <p>Sus permisos efectivos son los de sus roles, más los que se le concedieron, menos los que se le
+ * revocaron ({@link ExcepcionDePermiso}). Así, un cambio en un rol llega a todas las cuentas que lo tienen,
+ * y a una cuenta puntual se le puede quitar o dar un permiso sin tocar el rol.
  *
  * <p>Relación uno a uno con el usuario: cada {@code UsuarioId} tiene como máximo un {@code UsuarioSistema}
  * (lo garantiza una restricción única en base de datos y el caso de uso que la crea).
@@ -39,6 +49,7 @@ import static com.mueve.app.shared.domain.vo.Valores.requerido;
  * <ul>
  *   <li>Tiene motivo de bloqueo si y solo si está {@link EstadoUsuarioSistema#BLOQUEADO}.</li>
  *   <li>Tiene siempre al menos un rol: no se puede retirar el último.</li>
+ *   <li>Tiene como máximo una excepción por permiso, siempre con motivo.</li>
  * </ul>
  *
  * <p>Los roles se referencian solo por {@link RolId}; para saber sus permisos hay que cargarlos
@@ -51,9 +62,11 @@ public final class UsuarioSistema extends RaizDeAgregado {
     private EstadoUsuarioSistema estado;
     private MotivoBloqueoVO motivoBloqueo;
     private final Set<RolId> roles;
+    private final Map<Permiso, ExcepcionDePermiso> excepcionesDePermiso;
 
     private UsuarioSistema(UsuarioSistemaId id, Long version, UsuarioId usuarioId,
-                           EstadoUsuarioSistema estado, MotivoBloqueoVO motivoBloqueo, Collection<RolId> roles) {
+                           EstadoUsuarioSistema estado, MotivoBloqueoVO motivoBloqueo, Collection<RolId> roles,
+                           Collection<ExcepcionDePermiso> excepcionesDePermiso) {
         super(version);
         this.id = requerido("id", id);
         this.usuarioId = requerido("usuarioId", usuarioId);
@@ -70,6 +83,17 @@ public final class UsuarioSistema extends RaizDeAgregado {
             throw new ValorInvalidoException("roles", "no puede contener valores vacíos");
         }
         this.roles = new HashSet<>(roles);
+        requerido("excepcionesDePermiso", excepcionesDePermiso);
+        this.excepcionesDePermiso = new EnumMap<>(Permiso.class);
+        for (ExcepcionDePermiso excepcion : excepcionesDePermiso) {
+            if (excepcion == null) {
+                throw new ValorInvalidoException("excepcionesDePermiso", "no puede contener valores vacíos");
+            }
+            if (this.excepcionesDePermiso.putIfAbsent(excepcion.getPermiso(), excepcion) != null) {
+                throw new ValorInvalidoException("excepcionesDePermiso",
+                        "tiene más de una excepción para el permiso " + excepcion.getPermiso());
+            }
+        }
     }
 
     /**
@@ -77,7 +101,7 @@ public final class UsuarioSistema extends RaizDeAgregado {
      * nace {@link EstadoUsuarioSistema#ACTIVO}.
      */
     public static UsuarioSistema crearPara(UsuarioSistemaId id, UsuarioId usuarioId, Collection<RolId> rolesIniciales) {
-        UsuarioSistema usuarioSistema = new UsuarioSistema(id, null, usuarioId, ACTIVO, null, rolesIniciales);
+        UsuarioSistema usuarioSistema = new UsuarioSistema(id, null, usuarioId, ACTIVO, null, rolesIniciales, Set.of());
         usuarioSistema.registrarEvento(new UsuarioSistemaCreado(id.valor(), usuarioId.valor(),
                 usuarioSistema.roles.stream().map(RolId::valor).collect(Collectors.toUnmodifiableSet()), Instant.now()));
         return usuarioSistema;
@@ -88,8 +112,10 @@ public final class UsuarioSistema extends RaizDeAgregado {
      */
     public static UsuarioSistema reconstituir(UsuarioSistemaId id, Long version, UsuarioId usuarioId,
                                               EstadoUsuarioSistema estado, MotivoBloqueoVO motivoBloqueo,
-                                              Collection<RolId> roles) {
-        return new UsuarioSistema(id, requerido("version", version), usuarioId, estado, motivoBloqueo, roles);
+                                              Collection<RolId> roles,
+                                              Collection<ExcepcionDePermiso> excepcionesDePermiso) {
+        return new UsuarioSistema(id, requerido("version", version), usuarioId, estado, motivoBloqueo, roles,
+                excepcionesDePermiso);
     }
 
     /** Da un rol a la cuenta. Si ya lo tenía no cambia nada ni emite eventos. */
@@ -118,8 +144,51 @@ public final class UsuarioSistema extends RaizDeAgregado {
     }
 
     /**
-     * Permisos que le dan a esta cuenta sus roles, a partir de los roles cargados. Los roles cargados
-     * que la cuenta no tiene se ignoran, así que pasar roles de más no concede permisos.
+     * Le da a la cuenta un permiso por fuera de sus roles, con su motivo. Reemplaza la revocación del
+     * mismo permiso si la había. Si ya tenía esa misma concesión no cambia nada ni emite eventos.
+     */
+    public void concederPermiso(Permiso permiso, MotivoExcepcionDePermisoVO motivo) {
+        if (registrarExcepcion(ExcepcionDePermiso.concesion(permiso, motivo))) {
+            registrarEvento(new PermisoConcedidoAUsuarioSistema(id.valor(), permiso, motivo.getValor(), Instant.now()));
+        }
+    }
+
+    /**
+     * Le quita a la cuenta un permiso aunque sus roles se lo den, con su motivo (por ejemplo, que un conductor
+     * deje de aceptar viajes). Reemplaza la concesión del mismo permiso si la había. Si ya tenía esa misma
+     * revocación no cambia nada ni emite eventos.
+     */
+    public void revocarPermiso(Permiso permiso, MotivoExcepcionDePermisoVO motivo) {
+        if (registrarExcepcion(ExcepcionDePermiso.revocacion(permiso, motivo))) {
+            registrarEvento(new PermisoRevocadoAUsuarioSistema(id.valor(), permiso, motivo.getValor(), Instant.now()));
+        }
+    }
+
+    /**
+     * Quita la excepción de un permiso: la cuenta vuelve a tenerlo solo si sus roles se lo dan.
+     * Si no había excepción no cambia nada.
+     */
+    public void restablecerPermiso(Permiso permiso) {
+        requerido("permiso", permiso);
+        if (excepcionesDePermiso.remove(permiso) != null) {
+            registrarEvento(new PermisoRestablecidoEnUsuarioSistema(id.valor(), permiso, Instant.now()));
+        }
+    }
+
+    private boolean registrarExcepcion(ExcepcionDePermiso excepcion) {
+        return !excepcion.equals(excepcionesDePermiso.put(excepcion.getPermiso(), excepcion));
+    }
+
+    /** Excepción vigente para un permiso, si la hay. */
+    public Optional<ExcepcionDePermiso> excepcionDe(Permiso permiso) {
+        requerido("permiso", permiso);
+        return Optional.ofNullable(excepcionesDePermiso.get(permiso));
+    }
+
+    /**
+     * Permisos efectivos de la cuenta: los de sus roles (a partir de los roles cargados), más los concedidos,
+     * menos los revocados. Los roles cargados que la cuenta no tiene se ignoran, así que pasar roles de más
+     * no concede permisos.
      */
     public Set<Permiso> permisos(Collection<Rol> rolesCargados) {
         requerido("rolesCargados", rolesCargados);
@@ -127,12 +196,19 @@ public final class UsuarioSistema extends RaizDeAgregado {
         rolesCargados.stream()
                 .filter(rol -> roles.contains(rol.getId()))
                 .forEach(rol -> permisos.addAll(rol.getPermisos()));
+        excepcionesDePermiso.values().forEach(excepcion -> {
+            if (excepcion.concede()) {
+                permisos.add(excepcion.getPermiso());
+            } else {
+                permisos.remove(excepcion.getPermiso());
+            }
+        });
         return Set.copyOf(permisos);
     }
 
     /**
-     * Indica si la cuenta puede realizar una acción: debe poder operar (estar ACTIVA) y alguno de sus
-     * roles debe tener el permiso.
+     * Indica si la cuenta puede realizar una acción: debe poder operar (estar ACTIVA) y tener el permiso
+     * entre sus permisos efectivos ({@link #permisos(Collection)}).
      */
     public boolean puede(Permiso permiso, Collection<Rol> rolesCargados) {
         requerido("permiso", permiso);
@@ -195,5 +271,13 @@ public final class UsuarioSistema extends RaizDeAgregado {
     /** Copia inmutable: los roles solo cambian con {@link #asignarRol} y {@link #retirarRol}. */
     public Set<RolId> getRoles() {
         return Set.copyOf(roles);
+    }
+
+    /**
+     * Copia inmutable: las excepciones solo cambian con {@link #concederPermiso}, {@link #revocarPermiso}
+     * y {@link #restablecerPermiso}.
+     */
+    public Set<ExcepcionDePermiso> getExcepcionesDePermiso() {
+        return Set.copyOf(excepcionesDePermiso.values());
     }
 }

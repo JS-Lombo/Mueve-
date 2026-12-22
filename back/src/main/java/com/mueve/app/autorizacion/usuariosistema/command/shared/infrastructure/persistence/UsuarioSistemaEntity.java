@@ -19,9 +19,10 @@ import java.util.UUID;
 /**
  * Entidad JPA (lado de escritura) de la cuenta de un usuario dentro de la aplicación.
  *
- * <p>Solo representa la fila de la tabla {@code autorizacion.usuario_sistema} y sus roles en
- * {@code autorizacion.usuario_sistema_rol}; el comportamiento (máquina de estados, roles) pertenece
- * al modelo de dominio {@code UsuarioSistema}.
+ * <p>Solo representa la fila de la tabla {@code autorizacion.usuario_sistema}, sus roles en
+ * {@code autorizacion.usuario_sistema_rol} y sus excepciones de permiso en
+ * {@code autorizacion.usuario_sistema_excepcion_permiso}; el comportamiento (máquina de estados, roles,
+ * permisos) pertenece al modelo de dominio {@code UsuarioSistema}.
  */
 @Getter
 @Entity
@@ -45,12 +46,18 @@ public class UsuarioSistemaEntity extends EntidadEscrituraBase {
     @Column(name = "rol_id", nullable = false)
     private Set<UUID> roles = new HashSet<>();
 
+    @ElementCollection(fetch = FetchType.EAGER)
+    @CollectionTable(name = "usuario_sistema_excepcion_permiso", schema = "autorizacion",
+            joinColumns = @JoinColumn(name = "usuario_sistema_id"))
+    private Set<ExcepcionDePermisoEmbeddable> excepcionesDePermiso = new HashSet<>();
+
     UsuarioSistemaEntity(UUID id, Long version, UUID usuarioId, String estado, String motivoBloqueo,
-                         Set<UUID> roles) {
+                         Set<UUID> roles, Set<ExcepcionDePermisoEmbeddable> excepcionesDePermiso) {
         super(id, version);
         this.usuarioId = usuarioId;
         this.estado = estado;
         this.motivoBloqueo = motivoBloqueo;
         this.roles = new HashSet<>(roles);
+        this.excepcionesDePermiso = new HashSet<>(excepcionesDePermiso);
     }
 }

@@ -6,8 +6,10 @@ import com.mueve.app.autorizacion.shared.domain.Permiso;
 import com.mueve.app.autorizacion.shared.domain.identificador.RolId;
 import com.mueve.app.autorizacion.shared.domain.vo.DescripcionRolVO;
 import com.mueve.app.autorizacion.shared.domain.vo.MotivoBloqueoVO;
+import com.mueve.app.autorizacion.shared.domain.vo.MotivoExcepcionDePermisoVO;
 import com.mueve.app.autorizacion.shared.domain.vo.NombreRolVO;
 import com.mueve.app.autorizacion.usuariosistema.command.shared.domain.EstadoUsuarioSistema;
+import com.mueve.app.autorizacion.usuariosistema.command.shared.domain.ExcepcionDePermiso;
 import com.mueve.app.autorizacion.usuariosistema.command.shared.domain.UsuarioSistema;
 import com.mueve.app.autorizacion.usuariosistema.command.shared.domain.UsuarioSistemaId;
 import com.mueve.app.autorizacion.usuariosistema.command.shared.domain.UsuarioSistemaRepositorio;
@@ -22,6 +24,7 @@ import java.util.Set;
 import java.util.UUID;
 
 import static com.mueve.app.autorizacion.shared.domain.Permiso.ENVIO_CREAR;
+import static com.mueve.app.autorizacion.shared.domain.Permiso.PAGO_REEMBOLSAR;
 import static com.mueve.app.autorizacion.shared.domain.Permiso.USUARIO_BLOQUEAR;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -126,5 +129,35 @@ class UsuarioSistemaRepositorioAdapterIT extends PruebaIntegracion {
 
         assertThatThrownBy(() -> usuarioSistemaRepositorio.guardar(usuarioSistema))
                 .isInstanceOf(DataIntegrityViolationException.class);
+    }
+
+    @Test
+    void debePersistirLasExcepcionesDePermisoConSuMotivo() {
+        MotivoExcepcionDePermisoVO motivo = MotivoExcepcionDePermisoVO.of("Tres cancelaciones de viaje seguidas");
+        MotivoExcepcionDePermisoVO otroMotivo = MotivoExcepcionDePermisoVO.of("Cubre a finanzas durante enero");
+        UsuarioSistema afectada = cuentaNuevaPara(UsuarioId.nuevo());
+        UsuarioSistema otra = cuentaNuevaPara(UsuarioId.nuevo());
+        afectada.revocarPermiso(ENVIO_CREAR, motivo);
+        afectada.concederPermiso(PAGO_REEMBOLSAR, otroMotivo);
+        usuarioSistemaRepositorio.guardar(afectada);
+        usuarioSistemaRepositorio.guardar(otra);
+
+        UsuarioSistema cargada = usuarioSistemaRepositorio.buscarPorId(afectada.getId()).orElseThrow();
+        assertThat(cargada.getExcepcionesDePermiso()).containsExactlyInAnyOrder(
+                ExcepcionDePermiso.revocacion(ENVIO_CREAR, motivo),
+                ExcepcionDePermiso.concesion(PAGO_REEMBOLSAR, otroMotivo));
+        assertThat(cargada.puede(ENVIO_CREAR, rolRepositorio.buscarPorIds(cargada.getRoles()))).isFalse();
+        assertThat(cargada.puede(PAGO_REEMBOLSAR, rolRepositorio.buscarPorIds(cargada.getRoles()))).isTrue();
+        UsuarioSistema otraCargada = usuarioSistemaRepositorio.buscarPorId(otra.getId()).orElseThrow();
+        assertThat(otraCargada.puede(ENVIO_CREAR, rolRepositorio.buscarPorIds(otraCargada.getRoles()))).isTrue();
+
+        cargada.restablecerPermiso(ENVIO_CREAR);
+        cargada.revocarPermiso(PAGO_REEMBOLSAR, motivo);
+        usuarioSistemaRepositorio.guardar(cargada);
+
+        UsuarioSistema actualizada = usuarioSistemaRepositorio.buscarPorId(afectada.getId()).orElseThrow();
+        assertThat(actualizada.getExcepcionesDePermiso())
+                .containsExactly(ExcepcionDePermiso.revocacion(PAGO_REEMBOLSAR, motivo));
+        assertThat(actualizada.getVersion()).isEqualTo(1L);
     }
 }
