@@ -12,7 +12,11 @@ public enum AutenticacionErrorCode implements ErrorCode {
     TOKEN_GOOGLE_INVALIDO(401, "El token de Google no es válido o está vencido"),
     TOKEN_DE_RENOVACION_INVALIDO(401, "La sesión venció o no es válida: hay que iniciar sesión de nuevo"),
 
+    // 403: la persona está identificada pero no puede usar la aplicación
+    CUENTA_SIN_ACCESO(403, "La cuenta no puede usar la aplicación: está desactivada o bloqueada"),
+
     // 404: lo buscado no existe
+    CUENTA_GOOGLE_NO_REGISTRADA(404, "Esa cuenta de Google no está registrada en Mueve"),
     USUARIO_NO_ENCONTRADO(404, "El usuario no existe"),
 
     // 409: choca con lo ya registrado

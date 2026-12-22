@@ -88,3 +88,38 @@ intente usar un token ajeno.
 
 **La app debe renovar de a una vez.** Si manda dos renovaciones en paralelo con el mismo token, la segunda
 se toma como reutilización y cierra la sesión.
+
+## Iniciar sesión con Google
+
+`POST /api/autenticacion/sesion/google` (público). Lo usan las dos apps.
+
+```json
+{ "tokenGoogle": "<ID token que la app obtuvo de Google>" }
+```
+
+1. Verifica el token con Google.
+2. Busca a la persona por su cuenta de Google.
+3. Comprueba que su cuenta pueda usar la aplicación, con el puerto `ConsultaDeAcceso` del shared kernel (lo
+   implementa `autorizacion`). Así `autenticacion` no depende del modelo de cuentas y roles.
+4. Abre una sesión nueva y emite los tokens. Cada inicio de sesión abre su propia sesión, así una persona puede
+   tener sesión en varios dispositivos.
+
+Respuesta `200` (nombres de OAuth 2, para usar librerías estándar en las apps):
+
+```json
+{
+  "accessToken": "<jwt>",
+  "tokenType": "Bearer",
+  "expiresIn": 900,
+  "refreshToken": "<sesionId>.<secreto>",
+  "sesionVenceEn": "2027-01-21T12:00:00Z"
+}
+```
+
+| Error | Código | HTTP | Qué hace la app |
+|---|---|---|---|
+| El token de Google no es válido | `TOKEN_GOOGLE_INVALIDO` | 401 | Vuelve a pedir la cuenta de Google |
+| La cuenta de Google no está registrada | `CUENTA_GOOGLE_NO_REGISTRADA` | 404 | Lleva a la persona al registro |
+| La cuenta está desactivada o bloqueada | `CUENTA_SIN_ACCESO` | 403 | Muestra que la cuenta no está habilitada |
+
+La duración de la sesión se configura con `mueve.seguridad.sesion.duracion` (por defecto `30d`).

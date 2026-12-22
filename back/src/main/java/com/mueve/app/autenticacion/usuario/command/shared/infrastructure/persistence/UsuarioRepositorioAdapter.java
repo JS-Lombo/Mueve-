@@ -36,6 +36,11 @@ public class UsuarioRepositorioAdapter implements UsuarioRepositorio {
     }
 
     @Override
+    public Optional<Usuario> buscarPorCuentaGoogle(IdentificadorGoogleVO cuentaGoogle) {
+        return usuarioJpaRepository.findByCuentaGoogle(cuentaGoogle.getValor()).map(usuarioMapper::aModelo);
+    }
+
+    @Override
     public boolean existeConCorreoElectronico(CorreoElectronicoVO correoElectronico) {
         return usuarioJpaRepository.existsByCorreoElectronico(correoElectronico.getValor());
     }

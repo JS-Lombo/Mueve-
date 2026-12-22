@@ -42,6 +42,18 @@ class UsuarioRepositorioAdapterIT extends PruebaIntegracion {
     }
 
     @Test
+    void debeEncontrarAUnaPersonaPorSuCuentaDeGoogle() {
+        IdentificadorGoogleVO cuentaGoogle = IdentificadorGoogleVO.of("google-" + UsuarioId.nuevo());
+        Usuario conGoogle = UsuarioMadre.unUsuarioConGoogle(cuentaGoogle, LocalDate.of(1995, 4, 12), LocalDate.now());
+        usuarioRepositorio.guardar(conGoogle);
+
+        assertThat(usuarioRepositorio.buscarPorCuentaGoogle(cuentaGoogle))
+                .hasValueSatisfying(encontrado -> assertThat(encontrado.getId()).isEqualTo(conGoogle.getId()));
+        assertThat(usuarioRepositorio.buscarPorCuentaGoogle(IdentificadorGoogleVO.of("google-" + UsuarioId.nuevo())))
+                .isEmpty();
+    }
+
+    @Test
     void debeActualizarUnUsuarioExistenteIncrementandoLaVersion() {
         Usuario usuario = UsuarioMadre.unUsuarioNuevo();
         usuarioRepositorio.guardar(usuario);

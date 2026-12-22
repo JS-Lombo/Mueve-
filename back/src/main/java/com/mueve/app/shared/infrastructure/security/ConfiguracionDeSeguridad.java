@@ -31,6 +31,9 @@ public class ConfiguracionDeSeguridad {
     /** Rutas de registro: se llaman antes de tener sesión. */
     public static final String RUTAS_DE_REGISTRO = "/api/autenticacion/registro/**";
 
+    /** Rutas para iniciar, renovar y cerrar sesión: se identifican con Google o con el refresh token. */
+    public static final String RUTAS_DE_SESION = "/api/autenticacion/sesion/**";
+
     @Bean
     public SecurityFilterChain cadenaDeSeguridad(HttpSecurity http) throws Exception {
         http.csrf(AbstractHttpConfigurer::disable)
@@ -38,7 +41,7 @@ public class ConfiguracionDeSeguridad {
                 .formLogin(AbstractHttpConfigurer::disable)
                 .sessionManagement(sesion -> sesion.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(rutas -> rutas
-                        .requestMatchers(HttpMethod.POST, RUTAS_DE_REGISTRO).permitAll()
+                        .requestMatchers(HttpMethod.POST, RUTAS_DE_REGISTRO, RUTAS_DE_SESION).permitAll()
                         .requestMatchers(HttpMethod.GET, ClavesPublicasController.RUTA).permitAll()
                         .requestMatchers("/actuator/health/**", "/error").permitAll()
                         .anyRequest().authenticated())
