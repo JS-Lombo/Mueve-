@@ -106,8 +106,8 @@ class SesionTest {
     void cerrarSesionLaDejaSinValorYEsIdempotente() {
         Sesion sesion = unaSesionIniciada();
 
-        sesion.cerrarPorLaPersona(INICIO.plusSeconds(60));
-        sesion.cerrarPorLaPersona(INICIO.plusSeconds(120));
+        assertThat(sesion.cerrarPorLaPersona(hash('a'), INICIO.plusSeconds(60))).isTrue();
+        assertThat(sesion.cerrarPorLaPersona(hash('a'), INICIO.plusSeconds(120))).isFalse();
 
         assertThat(sesion.getMotivoDeCierre()).contains(CERRADA_POR_LA_PERSONA);
         assertThat(sesion.getCerradaEn()).contains(INICIO.plusSeconds(60));
@@ -115,6 +115,16 @@ class SesionTest {
         assertThat(sesion.extraerEventos()).singleElement().isInstanceOf(SesionCerrada.class);
         assertThatThrownBy(() -> sesion.renovar(hash('a'), hash('b'), INICIO.plusSeconds(180), TREINTA_DIAS))
                 .isInstanceOf(SesionNoVigenteException.class);
+    }
+
+    @Test
+    void soloSeCierraConElTokenVigente() {
+        Sesion sesion = unaSesionIniciada();
+
+        assertThat(sesion.cerrarPorLaPersona(hash('f'), INICIO.plusSeconds(60))).isFalse();
+
+        assertThat(sesion.estaVigente(INICIO.plusSeconds(61))).isTrue();
+        assertThat(sesion.extraerEventos()).isEmpty();
     }
 
     @Test

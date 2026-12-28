@@ -114,12 +114,20 @@ public final class Sesion extends RaizDeAgregado {
         return ResultadoDeRenovacion.RENOVADA;
     }
 
-    /** La persona cierra sesión. Si la sesión ya estaba cerrada no cambia nada. */
-    public void cerrarPorLaPersona(Instant ahora) {
+    /**
+     * La persona cierra sesión con su refresh token vigente. Si la sesión ya estaba cerrada, o el token no es el
+     * vigente (no prueba que quien pide el cierre tenga la sesión), no cambia nada.
+     *
+     * @return si la sesión quedó cerrada por este pedido
+     */
+    public boolean cerrarPorLaPersona(HashTokenDeRenovacionVO hashPresentado, Instant ahora) {
+        requerido("hashPresentado", hashPresentado);
         requerido("ahora", ahora);
-        if (cerradaEn == null) {
-            cerrar(MotivoDeCierreDeSesion.CERRADA_POR_LA_PERSONA, ahora);
+        if (cerradaEn != null || !hashTokenVigente.equals(hashPresentado)) {
+            return false;
         }
+        cerrar(MotivoDeCierreDeSesion.CERRADA_POR_LA_PERSONA, ahora);
+        return true;
     }
 
     /** No está cerrada y todavía no venció. */
