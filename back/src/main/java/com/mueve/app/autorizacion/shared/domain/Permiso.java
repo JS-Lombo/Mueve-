@@ -13,6 +13,7 @@ public enum Permiso {
     USUARIO_BLOQUEAR("Bloquear y desbloquear cuentas"),
     ROL_GESTIONAR("Crear roles y agregarles o quitarles permisos"),
     ROL_ASIGNAR("Asignar y retirar roles a las cuentas"),
+    CONDUCTOR_PRESENTAR_DOCUMENTOS("Presentar su propia documentación de conductor"),
     CONDUCTOR_HABILITAR("Habilitar, suspender y revisar conductores"),
     ENVIO_CREAR("Solicitar envíos"),
     ENVIO_CONSULTAR("Consultar envíos"),

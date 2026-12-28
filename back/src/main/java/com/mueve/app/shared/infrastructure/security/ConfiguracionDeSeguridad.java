@@ -38,6 +38,10 @@ public class ConfiguracionDeSeguridad {
     /** Rutas para iniciar, renovar y cerrar sesión: se identifican con Google o con el refresh token. */
     public static final String RUTAS_DE_SESION = "/api/autenticacion/sesion/**";
 
+    /** Rutas con las que un conductor presenta su documentación, y el permiso que exigen. */
+    public static final String RUTAS_DE_DOCUMENTACION = "/api/conductor/documentacion/**";
+    static final String PERMISO_PRESENTAR_DOCUMENTOS = "CONDUCTOR_PRESENTAR_DOCUMENTOS";
+
     @Bean
     public SecurityFilterChain cadenaDeSeguridad(HttpSecurity http, ConvertidorDeTokenDeAcceso convertidorDeTokenDeAcceso) throws Exception {
         http.csrf(AbstractHttpConfigurer::disable)
@@ -48,6 +52,7 @@ public class ConfiguracionDeSeguridad {
                         .requestMatchers(HttpMethod.POST, RUTAS_DE_REGISTRO, RUTAS_DE_SESION).permitAll()
                         .requestMatchers(HttpMethod.GET, ClavesPublicasController.RUTA).permitAll()
                         .requestMatchers("/actuator/health/**", "/error").permitAll()
+                        .requestMatchers(RUTAS_DE_DOCUMENTACION).hasAuthority(PERMISO_PRESENTAR_DOCUMENTOS)
                         .anyRequest().hasAuthority(ConvertidorDeTokenDeAcceso.CUENTA_ACTIVA))
                 .oauth2ResourceServer(servidorDeRecursos -> servidorDeRecursos
                         .jwt(jwt -> jwt.jwtAuthenticationConverter(convertidorDeTokenDeAcceso))
