@@ -258,6 +258,7 @@ Con el permiso `CONDUCTOR_REVISAR_DOCUMENTOS`, bajo
 | Endpoint | Cuerpo |
 |---|---|
 | `POST …/aprobacion` | — |
+| `POST …/rechazo` | `{"causa": "ILEGIBLE", "detalle": "…"}`; `detalle` es obligatorio solo si la causa es `OTRA` |
 
 - `404 CONDUCTOR_NO_ENCONTRADO`: no existe ese conductor.
 - `409 DOCUMENTO_SIN_REVISION_PENDIENTE`: ya se revisó o la persona presentó otro.
