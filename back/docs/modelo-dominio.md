@@ -227,6 +227,7 @@ sale del token, no de la solicitud. Responden `201` con `presentacionId` y `esta
 |---|---|---|
 | `POST /api/conductor/documentacion/identidad` | `dni`, `cuil` | `frente`, `dorso` |
 | `POST /api/conductor/documentacion/licencia` | `numero`, `clases` (`B_1,A_1_2`), `vencimiento` (`AAAA-MM-DD`) | `frente`, `dorso` |
+| `POST /api/conductor/documentacion/antecedentes` | `numero`, `emision` (`AAAA-MM-DD`) | `certificado`: el PDF original, no una foto |
 
 - Presentar otra vez un documento pendiente lo reemplaza y borra sus archivos anteriores.
 - Un DNI de otro conductor responde `409 DNI_DE_CONDUCTOR_YA_REGISTRADO`; una licencia de otro, `409 LICENCIA_YA_REGISTRADA`.
