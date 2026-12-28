@@ -1,18 +1,24 @@
 package com.mueve.app.conductor.vehiculo.command.shared.infrastructure.persistence;
 
 import com.mueve.app.shared.infrastructure.persistence.escritura.EntidadEscrituraBase;
+import jakarta.persistence.CollectionTable;
 import jakarta.persistence.Column;
+import jakarta.persistence.ElementCollection;
 import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.JoinColumn;
 import jakarta.persistence.Table;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
-import java.time.LocalDate;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.UUID;
 
 /**
- * Entidad JPA (lado de escritura) de un vehículo: fila de {@code conductor.vehiculo}.
+ * Entidad JPA (lado de escritura) de un vehículo: fila de {@code conductor.vehiculo} y sus documentos
+ * presentados.
  * El comportamiento pertenece al modelo de dominio {@code Vehiculo}.
  */
 @Getter
@@ -45,33 +51,15 @@ public class VehiculoEntity extends EntidadEscrituraBase {
     @Column(name = "capacidad_carga_kg", nullable = false)
     private Integer capacidadCargaKg;
 
-    @Column(name = "aseguradora", nullable = false, length = 80)
-    private String aseguradora;
-
-    @Column(name = "numero_poliza_seguro", nullable = false, length = 30)
-    private String numeroPolizaSeguro;
-
-    @Column(name = "vencimiento_seguro", nullable = false)
-    private LocalDate vencimientoSeguro;
-
-    @Column(name = "tipo_revision_tecnica", nullable = false, length = 3)
-    private String tipoRevisionTecnica;
-
-    @Column(name = "vencimiento_revision_tecnica", nullable = false)
-    private LocalDate vencimientoRevisionTecnica;
-
-    @Column(name = "numero_cedula", nullable = false, length = 12)
-    private String numeroCedula;
-
-    @Column(name = "conductor_es_titular", nullable = false)
-    private boolean conductorEsTitular;
+    @ElementCollection(fetch = FetchType.EAGER)
+    @CollectionTable(name = "documento_vehiculo", schema = "conductor",
+            joinColumns = @JoinColumn(name = "vehiculo_id"))
+    private Set<DocumentoVehiculoEmbeddable> documentos = new HashSet<>();
 
     @SuppressWarnings("java:S107") // una fila con muchas columnas: la construye solo el mapper
     VehiculoEntity(UUID id, Long version, UUID conductorId, String patente, String tipo, String marca,
                    String linea, String color, Integer anioModelo, Integer capacidadCargaKg,
-                   String aseguradora, String numeroPolizaSeguro, LocalDate vencimientoSeguro,
-                   String tipoRevisionTecnica, LocalDate vencimientoRevisionTecnica,
-                   String numeroCedula, boolean conductorEsTitular) {
+                   Set<DocumentoVehiculoEmbeddable> documentos) {
         super(id, version);
         this.conductorId = conductorId;
         this.patente = patente;
@@ -81,12 +69,6 @@ public class VehiculoEntity extends EntidadEscrituraBase {
         this.color = color;
         this.anioModelo = anioModelo;
         this.capacidadCargaKg = capacidadCargaKg;
-        this.aseguradora = aseguradora;
-        this.numeroPolizaSeguro = numeroPolizaSeguro;
-        this.vencimientoSeguro = vencimientoSeguro;
-        this.tipoRevisionTecnica = tipoRevisionTecnica;
-        this.vencimientoRevisionTecnica = vencimientoRevisionTecnica;
-        this.numeroCedula = numeroCedula;
-        this.conductorEsTitular = conductorEsTitular;
+        this.documentos = documentos;
     }
 }

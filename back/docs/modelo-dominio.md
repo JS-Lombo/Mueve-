@@ -252,7 +252,7 @@ Su documentación sigue la normativa **argentina**.
 | `patente` | `PatenteVO` | dominio argentino: `ABC123` o `AB123CD` (Mercosur) para automotores; `123ABC` o `A123BCD` (Mercosur) para motos. Única e inmutable |
 | `tipo` | `TipoVehiculo` | `MOTOCICLETA`, `AUTO`, `CAMIONETA`, `CAMION`. Inmutable |
 | `caracteristicas` | `CaracteristicasVehiculoVO` | marca, línea, color, año del modelo (1970 a año actual + 1), capacidad de carga 1–40 000 kg |
-| `documentacion` | `DocumentacionVehiculoVO` | los tres documentos obligatorios de abajo |
+| documentos | `HistorialDeDocumento` | los tres documentos obligatorios de abajo, cada uno con su revisión |
 
 | Documento | Value Object | Datos | Vence |
 |---|---|---|---|
@@ -262,9 +262,11 @@ Su documentación sigue la normativa **argentina**.
 
 - `registrarPara(conductor, …)` exige que la licencia del conductor permita ese tipo
   (`VehiculoNoCompatibleConLicenciaException`) y que el formato de la patente corresponda al tipo.
-- `estaEnReglaEn(fecha)`: seguro y revisión técnica vigentes ese día.
-- `renovarSeguro(nuevo)` y `renovarRevisionTecnica(nueva)` exigen un vencimiento posterior al actual
-  (`RenovacionDeDocumentoInvalidaException`). `puedeCargar(pesoKg)`.
+- Cada documento se revisa por separado, con las mismas reglas que los del conductor (ver arriba). Su conductor no
+  puede ser quien los revisa.
+- `estaEnReglaEn(fecha)`: seguro, revisión técnica y cédula aprobados y vigentes ese día.
+- `presentarSeguro(nuevo)` y `presentarRevisionTecnica(nueva)` exigen un vencimiento posterior al aprobado
+  (`RenovacionDeDocumentoInvalidaException`). `presentarCedula(nueva)`. `puedeCargar(pesoKg)`.
 
 Puerto: `VehiculoRepositorio`.
 

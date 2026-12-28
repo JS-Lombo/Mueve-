@@ -1,8 +1,10 @@
 package com.mueve.app.conductor.shared.domain.vo;
 
+import com.mueve.app.conductor.shared.domain.revision.DocumentoVerificable;
 import com.mueve.app.shared.domain.exception.ValorInvalidoException;
 import lombok.EqualsAndHashCode;
 
+import java.time.LocalDate;
 import java.util.Locale;
 import java.util.regex.Pattern;
 
@@ -11,7 +13,7 @@ import java.util.regex.Pattern;
  * si el conductor es el titular o un usuario autorizado a conducirlo. No vence.
  */
 @EqualsAndHashCode
-public final class CedulaVehiculoVO {
+public final class CedulaVehiculoVO implements DocumentoVerificable {
 
     private static final Pattern NUMERO = Pattern.compile("^[A-Z0-9]{6,12}$");
 
@@ -42,6 +44,17 @@ public final class CedulaVehiculoVO {
 
     public static CedulaVehiculoVO of(String numero, boolean conductorEsTitular) {
         return new CedulaVehiculoVO(numero, conductorEsTitular);
+    }
+
+    @Override
+    public String nombre() {
+        return "la cédula del vehículo";
+    }
+
+    /** La cédula no vence. */
+    @Override
+    public boolean estaVigenteEn(LocalDate fecha) {
+        return true;
     }
 
     public String getNumero() {

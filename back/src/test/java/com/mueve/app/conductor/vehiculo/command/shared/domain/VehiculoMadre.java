@@ -1,6 +1,7 @@
 package com.mueve.app.conductor.vehiculo.command.shared.domain;
 
 import com.mueve.app.conductor.conductor.command.shared.domain.Conductor;
+import com.mueve.app.conductor.conductor.command.shared.domain.ConductorMadre;
 import com.mueve.app.conductor.shared.domain.vo.CaracteristicasVehiculoVO;
 import com.mueve.app.conductor.shared.domain.vo.CedulaVehiculoVO;
 import com.mueve.app.conductor.shared.domain.vo.DocumentacionVehiculoVO;
@@ -54,6 +55,24 @@ public final class VehiculoMadre {
 
     public static Vehiculo unAutoDe(Conductor conductor) {
         return Vehiculo.registrarPara(VehiculoId.nuevo(), conductor, unaPatenteDeAuto(), TipoVehiculo.AUTO,
-                unasCaracteristicas(), unaDocumentacion());
+                unasCaracteristicas(), unaDocumentacion(), ConductorMadre.RELOJ);
+    }
+
+    /** Aprueba la última presentación de ese documento. */
+    public static void aprobar(Vehiculo vehiculo, Conductor conductor, TipoDocumentoVehiculo tipo) {
+        vehiculo.aprobarDocumento(tipo, switch (tipo) {
+            case SEGURO -> vehiculo.getHistorialSeguro().ultima().getId();
+            case REVISION_TECNICA -> vehiculo.getHistorialRevisionTecnica().ultima().getId();
+            case CEDULA -> vehiculo.getHistorialCedula().ultima().getId();
+        }, conductor, ConductorMadre.REVISOR, ConductorMadre.RELOJ);
+    }
+
+    public static Vehiculo unAutoEnReglaDe(Conductor conductor) {
+        Vehiculo vehiculo = unAutoDe(conductor);
+        for (TipoDocumentoVehiculo tipo : TipoDocumentoVehiculo.values()) {
+            aprobar(vehiculo, conductor, tipo);
+        }
+        vehiculo.extraerEventos();
+        return vehiculo;
     }
 }
