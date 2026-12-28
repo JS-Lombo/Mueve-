@@ -12,6 +12,7 @@ import java.util.Optional;
  */
 public interface ConductorRepositorio {
 
+    /** Guarda el conductor y publica sus eventos de dominio. */
     void guardar(Conductor conductor);
 
     Optional<Conductor> buscarPorId(ConductorId id);

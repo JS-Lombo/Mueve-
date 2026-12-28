@@ -8,10 +8,12 @@ import com.mueve.app.conductor.conductor.command.shared.domain.exception.Conduct
 import com.mueve.app.conductor.conductor.command.shared.domain.exception.DocumentacionNoVerificadaException;
 import com.mueve.app.conductor.conductor.command.shared.domain.exception.IdentidadYaVerificadaException;
 import com.mueve.app.conductor.conductor.command.shared.domain.exception.TransicionDeEstadoDeConductorInvalidaException;
+import com.mueve.app.conductor.conductor.command.shared.domain.verificacion.DocumentoPorVerificar;
 import com.mueve.app.conductor.shared.domain.archivo.ArchivoDeDocumento;
 import com.mueve.app.conductor.shared.domain.exception.RenovacionDeDocumentoInvalidaException;
 import com.mueve.app.conductor.shared.domain.exception.RevisionDeDocumentoPropioException;
 import com.mueve.app.conductor.shared.domain.revision.CausaDeRechazo;
+import com.mueve.app.conductor.shared.domain.revision.EstadoDeRevision;
 import com.mueve.app.conductor.shared.domain.revision.HistorialDeDocumento;
 import com.mueve.app.conductor.shared.domain.revision.MotivoDeRechazoVO;
 import com.mueve.app.conductor.shared.domain.revision.Presentacion;
@@ -222,6 +224,15 @@ public final class Conductor extends RaizDeAgregado {
     public boolean puedeConducir(TipoVehiculo tipoVehiculo) {
         requerido("tipoVehiculo", tipoVehiculo);
         return getLicencia().filter(vigente -> vigente.habilitaPara(tipoVehiculo)).isPresent();
+    }
+
+    /** Lo necesario para verificar esa presentación. Vacío si ya no espera revisión. */
+    public Optional<DocumentoPorVerificar> documentoPorVerificar(TipoDocumentoConductor tipo,
+                                                                 PresentacionId presentacionId) {
+        return historialDe(requerido("tipoDocumento", tipo)).ultima()
+                .filter(ultima -> ultima.getEstado() == EstadoDeRevision.PENDIENTE
+                        && ultima.getId().equals(presentacionId))
+                .map(ultima -> new DocumentoPorVerificar(getIdentidad(), ultima.getDocumento(), ultima.getArchivos()));
     }
 
     /** Todos sus documentos aprobados y vigentes ese día. */

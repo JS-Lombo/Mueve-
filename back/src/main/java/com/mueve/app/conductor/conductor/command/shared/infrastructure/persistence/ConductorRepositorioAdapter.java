@@ -4,6 +4,7 @@ import com.mueve.app.conductor.conductor.command.shared.domain.Conductor;
 import com.mueve.app.conductor.conductor.command.shared.domain.ConductorRepositorio;
 import com.mueve.app.conductor.shared.domain.vo.CuilVO;
 import com.mueve.app.conductor.shared.domain.vo.DniVO;
+import com.mueve.app.shared.domain.evento.PublicadorDeEventos;
 import com.mueve.app.shared.domain.identificador.ConductorId;
 import com.mueve.app.shared.domain.identificador.UsuarioId;
 import org.springframework.stereotype.Component;
@@ -18,15 +19,19 @@ public class ConductorRepositorioAdapter implements ConductorRepositorio {
 
     private final ConductorJpaRepository conductorJpaRepository;
     private final ConductorMapper conductorMapper;
+    private final PublicadorDeEventos publicadorDeEventos;
 
-    public ConductorRepositorioAdapter(ConductorJpaRepository conductorJpaRepository, ConductorMapper conductorMapper) {
+    public ConductorRepositorioAdapter(ConductorJpaRepository conductorJpaRepository, ConductorMapper conductorMapper,
+                                       PublicadorDeEventos publicadorDeEventos) {
         this.conductorJpaRepository = conductorJpaRepository;
         this.conductorMapper = conductorMapper;
+        this.publicadorDeEventos = publicadorDeEventos;
     }
 
     @Override
     public void guardar(Conductor conductor) {
         conductorJpaRepository.saveAndFlush(conductorMapper.aEntidad(conductor));
+        conductor.extraerEventos().forEach(publicadorDeEventos::publicar);
     }
 
     @Override
