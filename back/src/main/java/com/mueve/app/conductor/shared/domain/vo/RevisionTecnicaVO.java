@@ -1,5 +1,6 @@
 package com.mueve.app.conductor.shared.domain.vo;
 
+import com.mueve.app.conductor.shared.domain.revision.DocumentoVerificable;
 import com.mueve.app.shared.domain.vo.Valores;
 import lombok.EqualsAndHashCode;
 
@@ -9,7 +10,7 @@ import java.time.LocalDate;
  * Revisión técnica vigente del vehículo (VTV o RTO) y su fecha de vencimiento.
  */
 @EqualsAndHashCode
-public final class RevisionTecnicaVO {
+public final class RevisionTecnicaVO implements DocumentoVerificable {
 
     private final TipoRevisionTecnica tipo;
     private final LocalDate fechaVencimiento;
@@ -23,7 +24,13 @@ public final class RevisionTecnicaVO {
         return new RevisionTecnicaVO(tipo, fechaVencimiento);
     }
 
+    @Override
+    public String nombre() {
+        return "la revisión técnica";
+    }
+
     /** Vigente hasta el día de vencimiento, inclusive. */
+    @Override
     public boolean estaVigenteEn(LocalDate fecha) {
         return !fecha.isAfter(fechaVencimiento);
     }

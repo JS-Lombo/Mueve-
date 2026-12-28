@@ -3,9 +3,12 @@ package com.mueve.app.conductor.vehiculo.command.shared.infrastructure.persisten
 import com.mueve.app.conductor.conductor.command.shared.domain.Conductor;
 import com.mueve.app.conductor.conductor.command.shared.domain.ConductorMadre;
 import com.mueve.app.conductor.conductor.command.shared.domain.ConductorRepositorio;
+import com.mueve.app.conductor.shared.domain.revision.CausaDeRechazo;
+import com.mueve.app.conductor.shared.domain.revision.MotivoDeRechazoVO;
 import com.mueve.app.conductor.shared.domain.vo.RevisionTecnicaVO;
 import com.mueve.app.conductor.shared.domain.vo.SeguroObligatorioVO;
 import com.mueve.app.conductor.shared.domain.vo.TipoRevisionTecnica;
+import com.mueve.app.conductor.vehiculo.command.shared.domain.TipoDocumentoVehiculo;
 import com.mueve.app.conductor.vehiculo.command.shared.domain.Vehiculo;
 import com.mueve.app.conductor.vehiculo.command.shared.domain.VehiculoMadre;
 import com.mueve.app.conductor.vehiculo.command.shared.domain.VehiculoRepositorio;
@@ -46,27 +49,35 @@ class VehiculoRepositorioAdapterIT extends PruebaIntegracion {
         assertThat(recuperado.getId()).isEqualTo(vehiculo.getId());
         assertThat(recuperado.getPatente()).isEqualTo(vehiculo.getPatente());
         assertThat(recuperado.getCaracteristicas()).isEqualTo(vehiculo.getCaracteristicas());
-        assertThat(recuperado.getDocumentacion()).isEqualTo(vehiculo.getDocumentacion());
+        assertThat(recuperado.getHistorialSeguro()).isEqualTo(vehiculo.getHistorialSeguro());
+        assertThat(recuperado.getHistorialRevisionTecnica()).isEqualTo(vehiculo.getHistorialRevisionTecnica());
+        assertThat(recuperado.getHistorialCedula()).isEqualTo(vehiculo.getHistorialCedula());
         assertThat(vehiculoRepositorio.existeConPatente(vehiculo.getPatente())).isTrue();
         assertThat(vehiculoRepositorio.existeParaConductor(conductor.getId())).isTrue();
     }
 
     @Test
-    void debePersistirLaRenovacionDelSeguroYDeLaRevisionTecnica() {
-        Vehiculo vehiculo = VehiculoMadre.unAutoDe(unConductorGuardado());
+    void debePersistirElHistorialDeRevisiones() {
+        Conductor conductor = unConductorGuardado();
+        Vehiculo vehiculo = VehiculoMadre.unAutoEnReglaDe(conductor);
         vehiculoRepositorio.guardar(vehiculo);
-        SeguroObligatorioVO nuevoSeguro = SeguroObligatorioVO.of("Sancor Seguros", "POL-777", LocalDate.of(2028, 3, 31));
-        RevisionTecnicaVO nuevaRevision = RevisionTecnicaVO.of(TipoRevisionTecnica.RTO, LocalDate.of(2028, 8, 15));
 
         Vehiculo cargado = vehiculoRepositorio.buscarPorId(vehiculo.getId()).orElseThrow();
-        cargado.renovarSeguro(nuevoSeguro);
-        cargado.renovarRevisionTecnica(nuevaRevision);
+        cargado.presentarSeguro(SeguroObligatorioVO.of("Sancor Seguros", "POL-777", LocalDate.of(2028, 3, 31)),
+                ConductorMadre.RELOJ);
+        cargado.rechazarDocumento(TipoDocumentoVehiculo.SEGURO, cargado.getHistorialSeguro().ultima().getId(), conductor,
+                ConductorMadre.REVISOR, MotivoDeRechazoVO.of(CausaDeRechazo.NO_AUTENTICO, "La póliza no existe"),
+                ConductorMadre.RELOJ);
+        cargado.presentarRevisionTecnica(RevisionTecnicaVO.of(TipoRevisionTecnica.RTO, LocalDate.of(2028, 8, 15)),
+                ConductorMadre.RELOJ);
         vehiculoRepositorio.guardar(cargado);
 
         Vehiculo actualizado = vehiculoRepositorio.buscarPorId(vehiculo.getId()).orElseThrow();
-        assertThat(actualizado.getDocumentacion().getSeguro()).isEqualTo(nuevoSeguro);
-        assertThat(actualizado.getDocumentacion().getRevisionTecnica()).isEqualTo(nuevaRevision);
-        assertThat(actualizado.getDocumentacion().getCedula()).isEqualTo(vehiculo.getDocumentacion().getCedula());
+        assertThat(actualizado.getHistorialSeguro().getPresentaciones()).hasSize(2);
+        assertThat(actualizado.getHistorialSeguro()).isEqualTo(cargado.getHistorialSeguro());
+        assertThat(actualizado.getHistorialRevisionTecnica()).isEqualTo(cargado.getHistorialRevisionTecnica());
+        assertThat(actualizado.getHistorialCedula()).isEqualTo(vehiculo.getHistorialCedula());
+        assertThat(actualizado.estaEnReglaEn(ConductorMadre.HOY)).isFalse();
     }
 
     @Test

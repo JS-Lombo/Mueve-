@@ -1,5 +1,6 @@
 package com.mueve.app.conductor.shared.domain.vo;
 
+import com.mueve.app.conductor.shared.domain.revision.DocumentoVerificable;
 import com.mueve.app.shared.domain.exception.ValorInvalidoException;
 import com.mueve.app.shared.domain.vo.Valores;
 import lombok.EqualsAndHashCode;
@@ -13,7 +14,7 @@ import java.util.regex.Pattern;
  * número de póliza y fecha de vencimiento.
  */
 @EqualsAndHashCode
-public final class SeguroObligatorioVO {
+public final class SeguroObligatorioVO implements DocumentoVerificable {
 
     private static final Pattern POLIZA = Pattern.compile("^[A-Z0-9][A-Z0-9\\-/.]{2,29}$");
 
@@ -38,7 +39,13 @@ public final class SeguroObligatorioVO {
         return new SeguroObligatorioVO(aseguradora, numeroPoliza, fechaVencimiento);
     }
 
+    @Override
+    public String nombre() {
+        return "el seguro obligatorio";
+    }
+
     /** Vigente hasta el día de vencimiento, inclusive. */
+    @Override
     public boolean estaVigenteEn(LocalDate fecha) {
         return !fecha.isAfter(fechaVencimiento);
     }

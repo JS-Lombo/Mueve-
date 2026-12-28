@@ -1,6 +1,5 @@
 package com.mueve.app.conductor.shared.domain.vo;
 
-import com.mueve.app.conductor.shared.domain.exception.RenovacionDeDocumentoInvalidaException;
 import com.mueve.app.shared.domain.exception.ValorInvalidoException;
 import org.junit.jupiter.api.Test;
 
@@ -32,39 +31,14 @@ class DocumentacionVehiculoVOTest {
     }
 
     @Test
-    void estaAlDiaMientrasSeguroYRevisionEstenVigentes() {
+    void elSeguroYLaRevisionVencenPeroLaCedulaNo() {
         DocumentacionVehiculoVO documentacion = unaDocumentacion();
 
-        assertThat(documentacion.estaAlDiaEn(VENCE_SEGURO)).isTrue();
-        assertThat(documentacion.estaAlDiaEn(VENCE_SEGURO.plusDays(1))).isFalse();
-
-        DocumentacionVehiculoVO conSeguroNuevo = documentacion.conSeguroRenovado(
-                SeguroObligatorioVO.of("Sancor", "POL-999", LocalDate.of(2028, 3, 31)));
-        assertThat(conSeguroNuevo.estaAlDiaEn(VENCE_VTV)).isTrue();
-        assertThat(conSeguroNuevo.estaAlDiaEn(VENCE_VTV.plusDays(1))).isFalse();
-    }
-
-    @Test
-    void renovarDevuelveUnaDocumentacionNuevaSinModificarLaOriginal() {
-        DocumentacionVehiculoVO original = unaDocumentacion();
-
-        DocumentacionVehiculoVO renovada = original.conRevisionTecnicaRenovada(
-                RevisionTecnicaVO.of(TipoRevisionTecnica.RTO, LocalDate.of(2028, 8, 15)));
-
-        assertThat(original.getRevisionTecnica().getTipo()).isEqualTo(TipoRevisionTecnica.VTV);
-        assertThat(renovada.getRevisionTecnica().getTipo()).isEqualTo(TipoRevisionTecnica.RTO);
-        assertThat(renovada.getSeguro()).isEqualTo(original.getSeguro());
-    }
-
-    @Test
-    void lasRenovacionesDebenVencerDespuesDeLasActuales() {
-        DocumentacionVehiculoVO documentacion = unaDocumentacion();
-
-        assertThatThrownBy(() -> documentacion.conSeguroRenovado(SeguroObligatorioVO.of("Sancor", "POL-1", VENCE_SEGURO)))
-                .isInstanceOf(RenovacionDeDocumentoInvalidaException.class);
-        assertThatThrownBy(() -> documentacion.conRevisionTecnicaRenovada(
-                RevisionTecnicaVO.of(TipoRevisionTecnica.VTV, LocalDate.of(2020, 1, 1))))
-                .isInstanceOf(RenovacionDeDocumentoInvalidaException.class);
+        assertThat(documentacion.getSeguro().estaVigenteEn(VENCE_SEGURO)).isTrue();
+        assertThat(documentacion.getSeguro().estaVigenteEn(VENCE_SEGURO.plusDays(1))).isFalse();
+        assertThat(documentacion.getRevisionTecnica().estaVigenteEn(VENCE_VTV)).isTrue();
+        assertThat(documentacion.getRevisionTecnica().estaVigenteEn(VENCE_VTV.plusDays(1))).isFalse();
+        assertThat(documentacion.getCedula().estaVigenteEn(LocalDate.of(2100, 1, 1))).isTrue();
     }
 
     @Test
