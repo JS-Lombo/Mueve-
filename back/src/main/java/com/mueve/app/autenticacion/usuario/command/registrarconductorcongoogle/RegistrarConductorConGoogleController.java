@@ -1,0 +1,39 @@
+package com.mueve.app.autenticacion.usuario.command.registrarconductorcongoogle;
+
+import com.mueve.app.shared.domain.identificador.UsuarioId;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.util.UUID;
+
+/**
+ * Adaptador de entrada HTTP del registro de conductores con Google. Lo llama la app de conductores; es público
+ * (todavía no hay sesión) y el rol CONDUCTOR lo asigna el servidor.
+ */
+@RestController
+@RequestMapping(RegistrarConductorConGoogleController.RUTA)
+public class RegistrarConductorConGoogleController {
+
+    public static final String RUTA = "/api/autenticacion/registro/conductor";
+
+    private final RegistrarConductorConGoogleHandler registrarConductorConGoogleHandler;
+
+    public RegistrarConductorConGoogleController(RegistrarConductorConGoogleHandler registrarConductorConGoogleHandler) {
+        this.registrarConductorConGoogleHandler = registrarConductorConGoogleHandler;
+    }
+
+    @PostMapping
+    @ResponseStatus(HttpStatus.CREATED)
+    public ConductorRegistrado registrarConductorConGoogle(@RequestBody RegistrarConductorConGoogleCommand command) {
+        UsuarioId usuarioRegistrado = registrarConductorConGoogleHandler.registrarConductorConGoogle(command);
+        return new ConductorRegistrado(usuarioRegistrado.valor());
+    }
+
+    /** Respuesta del registro: el identificador de la persona registrada. */
+    public record ConductorRegistrado(UUID usuarioId) {
+    }
+}

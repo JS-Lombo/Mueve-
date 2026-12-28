@@ -71,8 +71,24 @@ antes de guardar.
    a medias. Si la persona ya tenía cuenta (un cliente que se hace conductor), le agrega el rol.
 5. Responde `201 {"usuarioId": "..."}`.
 
-El rol lo decide el endpoint, nunca la app. El registro de conductores usará `/registro/conductor` con el
-perfil `CONDUCTOR`.
+El rol lo decide el endpoint, nunca la app.
+
+### Registro de conductores con Google
+
+`POST /api/autenticacion/registro/conductor` (público, lo llama la app de conductores). Recibe los mismos datos
+y responde igual que el de clientes; los dos comparten `RegistroDePersonaConGoogle`.
+
+| Quién se registra | Qué pasa |
+|---|---|
+| Persona nueva | Se registra y su cuenta nace con el rol `CONDUCTOR` |
+| Persona ya registrada con esa cuenta de Google (un cliente) | Alcanza con `tokenGoogle`: conserva sus datos y su rol, y se le agrega `CONDUCTOR`. Los demás datos que vengan se ignoran |
+| Conductor que repite el registro | No cambia nada y recibe el mismo `usuarioId` |
+| Persona con la cuenta desactivada o bloqueada | `403 CUENTA_SIN_ACCESO` |
+
+El rol le permite entrar a la app, **no trabajar**: para eso tiene que presentar su documentación y ser habilitado
+en el bounded context `conductor`.
+
+### Errores de los registros
 
 | Error | Código | HTTP |
 |---|---|---|
