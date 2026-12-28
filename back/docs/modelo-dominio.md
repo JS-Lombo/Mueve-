@@ -226,9 +226,11 @@ sale del token, no de la solicitud. Responden `201` con `presentacionId` y `esta
 | Endpoint | Datos | Archivos |
 |---|---|---|
 | `POST /api/conductor/documentacion/identidad` | `dni`, `cuil` | `frente`, `dorso` |
+| `POST /api/conductor/documentacion/licencia` | `numero`, `clases` (`B_1,A_1_2`), `vencimiento` (`AAAA-MM-DD`) | `frente`, `dorso` |
 
 - Presentar otra vez un documento pendiente lo reemplaza y borra sus archivos anteriores.
-- Un DNI de otro conductor responde `409 DNI_DE_CONDUCTOR_YA_REGISTRADO`.
+- Un DNI de otro conductor responde `409 DNI_DE_CONDUCTOR_YA_REGISTRADO`; una licencia de otro, `409 LICENCIA_YA_REGISTRADA`.
+- Presentar otro documento antes que la identidad responde `404 CONDUCTOR_NO_REGISTRADO`.
 
 ### Estado
 
