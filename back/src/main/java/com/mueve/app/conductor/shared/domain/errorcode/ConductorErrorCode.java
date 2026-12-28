@@ -18,7 +18,10 @@ public enum ConductorErrorCode implements ErrorCode {
     DOCUMENTACION_NO_VERIFICADA(422, "Falta aprobar documentos del conductor"),
     REVISION_DE_DOCUMENTO_PROPIO(422, "Nadie puede revisar sus propios documentos"),
     RENOVACION_DE_DOCUMENTO_INVALIDA(422, "El documento renovado debe vencer después del actual"),
-    VEHICULO_NO_COMPATIBLE_CON_LICENCIA(422, "La licencia del conductor no permite conducir ese vehículo");
+    VEHICULO_NO_COMPATIBLE_CON_LICENCIA(422, "La licencia del conductor no permite conducir ese vehículo"),
+
+    // 503: falla un servicio externo
+    ALMACEN_DE_ARCHIVOS_NO_DISPONIBLE(503, "No se pudieron guardar los archivos. Intente de nuevo");
 
     private final int estadoHttp;
     private final String descripcion;

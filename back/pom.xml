@@ -26,6 +26,7 @@
 		<openfeign-querydsl.version>7.8</openfeign-querydsl.version>
 		<mapstruct.version>1.6.3</mapstruct.version>
 		<lombok-mapstruct-binding.version>0.2.0</lombok-mapstruct-binding.version>
+		<awssdk.version>2.61.7</awssdk.version>
 		<archunit.version>1.5.1</archunit.version>
 		<jacoco.version>0.8.14</jacoco.version>
 		<!-- JaCoCo rellena argLine; vacío por defecto para que @{argLine} no falle si se omite -->
@@ -33,6 +34,18 @@
 		<!-- UTF-8 en las JVM de prueba aunque el sistema defina JAVA_TOOL_OPTIONS=-Dfile.encoding=IBM850 -->
 		<pruebas.argLine>-Dfile.encoding=UTF-8 -Dstdout.encoding=UTF-8 -Dstderr.encoding=UTF-8</pruebas.argLine>
 	</properties>
+
+	<dependencyManagement>
+		<dependencies>
+			<dependency>
+				<groupId>software.amazon.awssdk</groupId>
+				<artifactId>bom</artifactId>
+				<version>${awssdk.version}</version>
+				<type>pom</type>
+				<scope>import</scope>
+			</dependency>
+		</dependencies>
+	</dependencyManagement>
 
 	<dependencies>
 
@@ -92,6 +105,31 @@
 			<groupId>io.github.openfeign.querydsl</groupId>
 			<artifactId>querydsl-jpa</artifactId>
 			<version>${openfeign-querydsl.version}</version>
+		</dependency>
+
+		<!-- ============ Archivos (almacenamiento de objetos compatible con S3) ============ -->
+		<dependency>
+			<groupId>software.amazon.awssdk</groupId>
+			<artifactId>s3</artifactId>
+			<exclusions>
+				<!-- Alcanza con el cliente HTTP del JDK: no hacen falta Netty ni Apache -->
+				<exclusion>
+					<groupId>software.amazon.awssdk</groupId>
+					<artifactId>netty-nio-client</artifactId>
+				</exclusion>
+				<exclusion>
+					<groupId>software.amazon.awssdk</groupId>
+					<artifactId>apache-client</artifactId>
+				</exclusion>
+				<exclusion>
+					<groupId>software.amazon.awssdk</groupId>
+					<artifactId>apache5-client</artifactId>
+				</exclusion>
+			</exclusions>
+		</dependency>
+		<dependency>
+			<groupId>software.amazon.awssdk</groupId>
+			<artifactId>url-connection-client</artifactId>
 		</dependency>
 
 		<!-- ============ Mapeo modelo <-> entidad ============ -->

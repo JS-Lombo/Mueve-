@@ -7,6 +7,11 @@ spring:
   threads:
     virtual:
       enabled: true
+  # Fotos y PDF de documentos: hasta dos archivos de 10 MB por request.
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 21MB
   # Caché en memoria (Caffeine) del acceso de cada persona: cuenta activa y permisos efectivos.
   # Se invalida al guardar una cuenta o un rol; el vencimiento solo cubre a las demás instancias.
   cache:
@@ -35,6 +40,14 @@ mueve:
       contrasena: ${MUEVE_DB_LECTURA_CONTRASENA:mueve}
       pool-maximo: ${MUEVE_DB_LECTURA_POOL_MAXIMO:10}
       mostrar-sql: false
+  # Archivos privados (fotos y PDF de documentos) en un almacenamiento compatible con S3 (ver docs/almacenamiento.md).
+  # Con AWS S3 el endpoint va vacío; sin clave de acceso se usan las credenciales del entorno (por ejemplo, un rol IAM).
+  almacen:
+    endpoint: ${MUEVE_ALMACEN_ENDPOINT:http://localhost:9090}
+    region: ${MUEVE_ALMACEN_REGION:sa-east-1}
+    bucket: ${MUEVE_ALMACEN_BUCKET:mueve-documentos}
+    clave-de-acceso: ${MUEVE_ALMACEN_CLAVE_DE_ACCESO:mueve}
+    clave-secreta: ${MUEVE_ALMACEN_CLAVE_SECRETA:mueve-local}
   # Inicio de sesión con Google: IDs de cliente OAuth de las apps (separados por comas).
   autenticacion:
     google:

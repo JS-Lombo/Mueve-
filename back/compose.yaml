@@ -1,6 +1,6 @@
 # Infraestructura local de Mueve.
-#   docker compose up -d                      -> solo las dos bases de datos
-#   docker compose --profile datadog up -d    -> bases de datos + Datadog Agent (requiere DD_API_KEY en back/.env)
+#   docker compose up -d                      -> las dos bases de datos y el almacén de archivos
+#   docker compose --profile datadog up -d    -> lo anterior + Datadog Agent (requiere DD_API_KEY en back/.env)
 services:
 
   # Base de datos de ESCRITURA (lado de comandos de CQRS, fuente de verdad)
@@ -39,6 +39,19 @@ services:
       timeout: 3s
       retries: 10
 
+  # Almacén de archivos LOCAL (fotos y PDF de documentos), compatible con S3. Solo para desarrollo.
+  almacen-archivos:
+    image: adobe/s3mock:5.2.3
+    container_name: mueve-almacen-archivos
+    environment:
+      COM_ADOBE_TESTING_S3MOCK_STORE_INITIAL_BUCKETS: mueve-documentos
+      COM_ADOBE_TESTING_S3MOCK_STORE_RETAIN_FILES_ON_EXIT: "true"
+      COM_ADOBE_TESTING_S3MOCK_STORE_ROOT: /s3mockroot
+    ports:
+      - "9090:9090"
+    volumes:
+      - almacen-archivos:/s3mockroot
+
   # Datadog Agent: trazas APM (8126), métricas DogStatsD (8125/udp) y logs de contenedores
   datadog-agent:
     image: gcr.io/datadoghq/agent:7
@@ -65,3 +78,4 @@ services:
 volumes:
   postgres-escritura:
   postgres-lectura:
+  almacen-archivos:
