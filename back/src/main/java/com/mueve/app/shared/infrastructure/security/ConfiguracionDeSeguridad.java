@@ -7,6 +7,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
+import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
@@ -20,7 +21,9 @@ import java.nio.charset.StandardCharsets;
  * y todo lo demás protegido. Los rechazos responden en el mismo formato que el resto de los errores, con
  * los códigos {@code NO_AUTENTICADO} y {@code ACCESO_DENEGADO}.
  *
- * <p>La autenticación con el token propio de Mueve (JWT) se agrega en un cambio posterior.
+ * <p>Cada request protegido debe traer el token de acceso de Mueve ({@code Authorization: Bearer <jwt>}),
+ * que valida el decodificador de {@link ConfiguracionDeTokenDeAcceso}. Un token ausente, mal firmado,
+ * vencido o de otro emisor responde {@code NO_AUTENTICADO}.
  */
 @Configuration
 public class ConfiguracionDeSeguridad {
@@ -36,8 +39,15 @@ public class ConfiguracionDeSeguridad {
                 .sessionManagement(sesion -> sesion.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(rutas -> rutas
                         .requestMatchers(HttpMethod.POST, RUTAS_DE_REGISTRO).permitAll()
+                        .requestMatchers(HttpMethod.GET, ClavesPublicasController.RUTA).permitAll()
                         .requestMatchers("/actuator/health/**", "/error").permitAll()
                         .anyRequest().authenticated())
+                .oauth2ResourceServer(servidorDeRecursos -> servidorDeRecursos
+                        .jwt(Customizer.withDefaults())
+                        .authenticationEntryPoint((solicitud, respuesta, excepcion) ->
+                                responderError(respuesta, ComunErrorCode.NO_AUTENTICADO))
+                        .accessDeniedHandler((solicitud, respuesta, excepcion) ->
+                                responderError(respuesta, ComunErrorCode.ACCESO_DENEGADO)))
                 .exceptionHandling(errores -> errores
                         .authenticationEntryPoint((solicitud, respuesta, excepcion) ->
                                 responderError(respuesta, ComunErrorCode.NO_AUTENTICADO))

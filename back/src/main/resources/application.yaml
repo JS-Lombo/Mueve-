@@ -32,6 +32,17 @@ mueve:
   autenticacion:
     google:
       client-ids: ${MUEVE_GOOGLE_CLIENT_IDS:}
+  # Token de acceso propio (JWT RS256) que las apps envían como "Authorization: Bearer ...".
+  # Sin claves configuradas se genera un par al arrancar (solo desarrollo: los tokens no sobreviven a un reinicio).
+  # Las claves van en PEM: privada PKCS#8 y pública X.509 (ver docs/autenticacion.md).
+  seguridad:
+    token-de-acceso:
+      emisor: ${MUEVE_TOKEN_EMISOR:mueve}
+      audiencia: mueve-api
+      duracion: 15m
+      id-clave: ${MUEVE_TOKEN_ID_CLAVE:mueve-1}
+      clave-privada: ${MUEVE_TOKEN_CLAVE_PRIVADA:}
+      clave-publica: ${MUEVE_TOKEN_CLAVE_PUBLICA:}
 
 # ---------------------------------------------------------------------------
 # Observabilidad (Datadog). Las métricas se envían por DogStatsD al Datadog Agent
