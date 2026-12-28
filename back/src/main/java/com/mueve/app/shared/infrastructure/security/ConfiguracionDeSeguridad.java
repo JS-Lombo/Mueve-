@@ -42,6 +42,10 @@ public class ConfiguracionDeSeguridad {
     public static final String RUTAS_DE_DOCUMENTACION = "/api/conductor/documentacion/**";
     static final String PERMISO_PRESENTAR_DOCUMENTOS = "CONDUCTOR_PRESENTAR_DOCUMENTOS";
 
+    /** Rutas con las que un revisor aprueba o rechaza documentos, y el permiso que exigen. */
+    public static final String RUTAS_DE_REVISION = "/api/revision/**";
+    static final String PERMISO_REVISAR_DOCUMENTOS = "CONDUCTOR_REVISAR_DOCUMENTOS";
+
     @Bean
     public SecurityFilterChain cadenaDeSeguridad(HttpSecurity http, ConvertidorDeTokenDeAcceso convertidorDeTokenDeAcceso) throws Exception {
         http.csrf(AbstractHttpConfigurer::disable)
@@ -53,6 +57,7 @@ public class ConfiguracionDeSeguridad {
                         .requestMatchers(HttpMethod.GET, ClavesPublicasController.RUTA).permitAll()
                         .requestMatchers("/actuator/health/**", "/error").permitAll()
                         .requestMatchers(RUTAS_DE_DOCUMENTACION).hasAuthority(PERMISO_PRESENTAR_DOCUMENTOS)
+                        .requestMatchers(RUTAS_DE_REVISION).hasAuthority(PERMISO_REVISAR_DOCUMENTOS)
                         .anyRequest().hasAuthority(ConvertidorDeTokenDeAcceso.CUENTA_ACTIVA))
                 .oauth2ResourceServer(servidorDeRecursos -> servidorDeRecursos
                         .jwt(jwt -> jwt.jwtAuthenticationConverter(convertidorDeTokenDeAcceso))

@@ -1,6 +1,6 @@
 package com.mueve.app.conductor.conductor.command.presentarcertificadoantecedentes;
 
-import com.mueve.app.conductor.conductor.command.shared.PruebaDePresentacion;
+import com.mueve.app.conductor.conductor.command.shared.PruebaDeDocumentos;
 import com.mueve.app.conductor.conductor.command.shared.domain.ConductorMadre;
 import com.mueve.app.conductor.shared.domain.archivo.ArchivoMadre;
 import com.mueve.app.conductor.shared.domain.revision.Presentacion;
@@ -17,12 +17,12 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-class PresentarCertificadoAntecedentesControllerIT extends PruebaDePresentacion {
+class PresentarCertificadoAntecedentesControllerIT extends PruebaDeDocumentos {
 
     private final LocalDate emision = LocalDate.now().minusDays(10);
 
     private ResultActions presentarCertificado(UsuarioId usuarioId, byte[] certificado) throws Exception {
-        return presentar(usuarioId, multipart(PresentarCertificadoAntecedentesController.RUTA)
+        return enviarComo(usuarioId, multipart(PresentarCertificadoAntecedentesController.RUTA)
                 .file(archivo("certificado", certificado))
                 .param("numero", "RNR-123456").param("emision", emision.toString()));
     }

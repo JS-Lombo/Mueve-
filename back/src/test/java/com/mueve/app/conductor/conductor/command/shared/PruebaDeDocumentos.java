@@ -4,6 +4,12 @@ import com.mueve.app.conductor.conductor.command.shared.domain.Conductor;
 import com.mueve.app.conductor.conductor.command.shared.domain.ConductorRepositorio;
 import com.jayway.jsonpath.JsonPath;
 import com.mueve.app.autenticacion.shared.domain.token.EmisorDeTokenDeAcceso;
+import com.mueve.app.autorizacion.rol.command.shared.domain.Rol;
+import com.mueve.app.autorizacion.rol.command.shared.domain.RolRepositorio;
+import com.mueve.app.autorizacion.shared.domain.vo.NombreRolVO;
+import com.mueve.app.autorizacion.usuariosistema.command.shared.domain.UsuarioSistema;
+import com.mueve.app.autorizacion.usuariosistema.command.shared.domain.UsuarioSistemaId;
+import com.mueve.app.autorizacion.usuariosistema.command.shared.domain.UsuarioSistemaRepositorio;
 import com.mueve.app.conductor.shared.domain.archivo.ArchivoDeDocumento;
 import com.mueve.app.shared.domain.acceso.PerfilDeAcceso;
 import com.mueve.app.shared.domain.evento.PersonaRegistrada;
@@ -17,22 +23,23 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
-import org.springframework.test.web.servlet.request.MockMultipartHttpServletRequestBuilder;
+import org.springframework.test.web.servlet.request.AbstractMockHttpServletRequestBuilder;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
 import software.amazon.awssdk.services.s3.S3Client;
 import software.amazon.awssdk.services.s3.model.NoSuchKeyException;
 
 import java.time.Instant;
+import java.util.Set;
 import java.util.UUID;
 
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 
 /**
- * Base de las pruebas de presentación de documentos: solicitudes autenticadas con un token real y acceso al almacén
- * para comprobar qué archivos quedaron.
+ * Base de las pruebas de presentación y revisión de documentos: solicitudes autenticadas con un token real y acceso al
+ * almacén para comprobar qué archivos quedaron.
  */
-public abstract class PruebaDePresentacion extends PruebaIntegracion {
+public abstract class PruebaDeDocumentos extends PruebaIntegracion {
 
     @Autowired
     private WebApplicationContext contexto;
@@ -42,6 +49,12 @@ public abstract class PruebaDePresentacion extends PruebaIntegracion {
 
     @Autowired
     private PublicadorDeEventos publicadorDeEventos;
+
+    @Autowired
+    private RolRepositorio rolRepositorio;
+
+    @Autowired
+    private UsuarioSistemaRepositorio usuarioSistemaRepositorio;
 
     @Autowired
     private S3Client clienteS3;
@@ -66,11 +79,20 @@ public abstract class PruebaDePresentacion extends PruebaIntegracion {
         return usuarioId;
     }
 
+    /** Persona de Mueve con una cuenta activa y el rol REVISOR. */
+    protected UsuarioId unRevisor() {
+        UsuarioId usuarioId = UsuarioId.nuevo();
+        Rol rolRevisor = rolRepositorio.buscarPorNombre(NombreRolVO.of("REVISOR")).orElseThrow();
+        usuarioSistemaRepositorio.guardar(
+                UsuarioSistema.crearPara(UsuarioSistemaId.nuevo(), usuarioId, Set.of(rolRevisor.getId())));
+        return usuarioId;
+    }
+
     protected static MockMultipartFile archivo(String campo, byte[] contenido) {
         return new MockMultipartFile(campo, contenido);
     }
 
-    protected ResultActions presentar(UsuarioId usuarioId, MockMultipartHttpServletRequestBuilder solicitud)
+    protected ResultActions enviarComo(UsuarioId usuarioId, AbstractMockHttpServletRequestBuilder<?> solicitud)
             throws Exception {
         return mockMvc.perform(solicitud.header(HttpHeaders.AUTHORIZATION,
                 "Bearer " + emisorDeTokenDeAcceso.emitirPara(usuarioId).valor()));

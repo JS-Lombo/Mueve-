@@ -1,6 +1,6 @@
 package com.mueve.app.conductor.conductor.command.presentaridentidad;
 
-import com.mueve.app.conductor.conductor.command.shared.PruebaDePresentacion;
+import com.mueve.app.conductor.conductor.command.shared.PruebaDeDocumentos;
 import com.mueve.app.conductor.conductor.command.shared.domain.ConductorMadre;
 import com.mueve.app.conductor.shared.domain.archivo.ArchivoDeDocumento;
 import com.mueve.app.conductor.shared.domain.archivo.ArchivoMadre;
@@ -18,13 +18,13 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-class PresentarIdentidadControllerIT extends PruebaDePresentacion {
+class PresentarIdentidadControllerIT extends PruebaDeDocumentos {
 
     private final byte[] frente = ArchivoMadre.unaFoto();
     private final byte[] dorso = ArchivoMadre.unPdf();
 
     private ResultActions presentarIdentidad(UsuarioId usuarioId, IdentidadVO identidad) throws Exception {
-        return presentar(usuarioId, multipart(PresentarIdentidadController.RUTA)
+        return enviarComo(usuarioId, multipart(PresentarIdentidadController.RUTA)
                 .file(archivo("frente", frente)).file(archivo("dorso", dorso))
                 .param("dni", identidad.getDni().getValor()).param("cuil", identidad.getCuil().getValor()));
     }
@@ -82,7 +82,7 @@ class PresentarIdentidadControllerIT extends PruebaDePresentacion {
     void siFaltaUnaFotoRespondeSolicitudInvalida() throws Exception {
         IdentidadVO identidad = ConductorMadre.unaIdentidad();
 
-        presentar(unaPersonaCon(PerfilDeAcceso.CONDUCTOR), multipart(PresentarIdentidadController.RUTA)
+        enviarComo(unaPersonaCon(PerfilDeAcceso.CONDUCTOR), multipart(PresentarIdentidadController.RUTA)
                 .file(archivo("frente", frente))
                 .param("dni", identidad.getDni().getValor()).param("cuil", identidad.getCuil().getValor()))
                 .andExpect(status().isBadRequest())

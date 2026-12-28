@@ -155,7 +155,8 @@ permisos de sus roles.
 - **`Permiso`** es un `enum` en `autorizacion.shared.domain`. El catálogo es fijo en el código porque un
   permiso solo tiene efecto si algún caso de uso o endpoint lo comprueba. Catálogo inicial (supuesto, a
   validar): `USUARIO_CONSULTAR`, `USUARIO_DESACTIVAR`, `USUARIO_BLOQUEAR`, `ROL_GESTIONAR`, `ROL_ASIGNAR`,
-  `CONDUCTOR_PRESENTAR_DOCUMENTOS`, `CONDUCTOR_HABILITAR`, `ENVIO_CREAR`, `ENVIO_CONSULTAR`, `ENVIO_ASIGNAR_CONDUCTOR`,
+  `CONDUCTOR_PRESENTAR_DOCUMENTOS`, `CONDUCTOR_REVISAR_DOCUMENTOS`, `CONDUCTOR_HABILITAR`, `ENVIO_CREAR`,
+  `ENVIO_CONSULTAR`, `ENVIO_ASIGNAR_CONDUCTOR`,
   `ENVIO_ACTUALIZAR_ESTADO`, `PAGO_CONSULTAR`, `PAGO_REEMBOLSAR`.
 - **`Rol`** es un agregado: los roles se crean y se les agregan o quitan permisos en ejecución.
 
@@ -182,6 +183,19 @@ app desde la que se registran, nunca un dato que envíe la app:
 |---|---|---|
 | `CLIENTE` | app de clientes | `ENVIO_CREAR`, `ENVIO_CONSULTAR`, `PAGO_CONSULTAR` |
 | `CONDUCTOR` | app de conductores | `ENVIO_CONSULTAR`, `ENVIO_ACTUALIZAR_ESTADO`, `CONDUCTOR_PRESENTAR_DOCUMENTOS` (`V15`) |
+| `REVISOR` (`V17`) | ninguna: es personal de Mueve | `CONDUCTOR_REVISAR_DOCUMENTOS` |
+
+Nadie obtiene `REVISOR` al registrarse. Hasta que exista el caso de uso para asignar roles, se le agrega en la base de
+escritura a una persona ya registrada:
+
+```sql
+INSERT INTO autorizacion.usuario_sistema_rol (usuario_sistema_id, rol_id)
+SELECT id, '0a7c1f5e-3b1d-4c55-9a51-6f2f0c1a0003'
+FROM autorizacion.usuario_sistema
+WHERE usuario_id = '<id de la persona>';
+```
+
+El acceso queda en caché, así que puede tardar un par de minutos en aplicarse.
 
 Un conductor con el rol `CONDUCTOR` solo puede hacer envíos cuando su documentación está aprobada
 (`Conductor.puedeRealizarEnviosEn`). Los permisos de cada rol se pueden cambiar en ejecución.
@@ -234,6 +248,21 @@ sale del token, no de la solicitud. Responden `201` con `presentacionId` y `esta
 - Presentar otra vez un documento pendiente lo reemplaza y borra sus archivos anteriores.
 - Un DNI de otro conductor responde `409 DNI_DE_CONDUCTOR_YA_REGISTRADO`; una licencia de otro, `409 LICENCIA_YA_REGISTRADA`.
 - Presentar otro documento antes que la identidad responde `404 CONDUCTOR_NO_REGISTRADO`.
+
+### Revisar documentos
+
+Con el permiso `CONDUCTOR_REVISAR_DOCUMENTOS`, bajo
+`/api/revision/conductores/{conductorId}/documentos/{tipo}/presentaciones/{presentacionId}`. `tipo` es `IDENTIDAD`,
+`LICENCIA` o `ANTECEDENTES`. El revisor sale del token. Responden `204`.
+
+| Endpoint | Cuerpo |
+|---|---|
+| `POST …/aprobacion` | — |
+
+- `404 CONDUCTOR_NO_ENCONTRADO`: no existe ese conductor.
+- `409 DOCUMENTO_SIN_REVISION_PENDIENTE`: ya se revisó o la persona presentó otro.
+- `422 DOCUMENTO_VENCIDO`: venció mientras esperaba la revisión.
+- `422 REVISION_DE_DOCUMENTO_PROPIO`: el revisor es el mismo conductor.
 
 ### Estado
 

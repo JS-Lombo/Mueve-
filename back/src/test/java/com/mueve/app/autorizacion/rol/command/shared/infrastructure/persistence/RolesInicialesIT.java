@@ -8,6 +8,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 
 import static com.mueve.app.autorizacion.shared.domain.Permiso.CONDUCTOR_PRESENTAR_DOCUMENTOS;
+import static com.mueve.app.autorizacion.shared.domain.Permiso.CONDUCTOR_REVISAR_DOCUMENTOS;
 import static com.mueve.app.autorizacion.shared.domain.Permiso.ENVIO_ACTUALIZAR_ESTADO;
 import static com.mueve.app.autorizacion.shared.domain.Permiso.ENVIO_CONSULTAR;
 import static com.mueve.app.autorizacion.shared.domain.Permiso.ENVIO_CREAR;
@@ -35,5 +36,12 @@ class RolesInicialesIT extends PruebaIntegracion {
 
         assertThat(conductor.getPermisos()).containsExactlyInAnyOrder(CONDUCTOR_PRESENTAR_DOCUMENTOS, ENVIO_CONSULTAR,
                 ENVIO_ACTUALIZAR_ESTADO);
+    }
+
+    @Test
+    void debeExistirElRolRevisorConSuPermiso() {
+        Rol revisor = rolRepositorio.buscarPorNombre(NombreRolVO.of("REVISOR")).orElseThrow();
+
+        assertThat(revisor.getPermisos()).containsExactly(CONDUCTOR_REVISAR_DOCUMENTOS);
     }
 }
