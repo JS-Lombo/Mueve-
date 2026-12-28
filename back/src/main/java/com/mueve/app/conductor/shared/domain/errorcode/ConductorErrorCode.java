@@ -9,9 +9,14 @@ public enum ConductorErrorCode implements ErrorCode {
 
     // 409: choca con el estado actual
     TRANSICION_DE_ESTADO_DE_CONDUCTOR_INVALIDA(409, "El conductor no admite ese cambio de estado"),
+    DOCUMENTO_SIN_REVISION_PENDIENTE(409, "El documento ya no espera revisión"),
+    IDENTIDAD_YA_VERIFICADA(409, "La identidad del conductor ya fue verificada"),
 
     // 422: incumple una regla de negocio
     CONDUCTOR_CON_ANTECEDENTES(422, "El conductor registra antecedentes penales"),
+    DOCUMENTO_VENCIDO(422, "El documento no está vigente"),
+    DOCUMENTACION_NO_VERIFICADA(422, "Falta aprobar documentos del conductor"),
+    REVISION_DE_DOCUMENTO_PROPIO(422, "Nadie puede revisar sus propios documentos"),
     RENOVACION_DE_DOCUMENTO_INVALIDA(422, "El documento renovado debe vencer después del actual"),
     VEHICULO_NO_COMPATIBLE_CON_LICENCIA(422, "La licencia del conductor no permite conducir ese vehículo");
 
