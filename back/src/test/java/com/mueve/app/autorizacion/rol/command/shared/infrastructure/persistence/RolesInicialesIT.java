@@ -7,6 +7,7 @@ import com.mueve.app.soporte.PruebaIntegracion;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 
+import static com.mueve.app.autorizacion.shared.domain.Permiso.CONDUCTOR_PRESENTAR_DOCUMENTOS;
 import static com.mueve.app.autorizacion.shared.domain.Permiso.ENVIO_ACTUALIZAR_ESTADO;
 import static com.mueve.app.autorizacion.shared.domain.Permiso.ENVIO_CONSULTAR;
 import static com.mueve.app.autorizacion.shared.domain.Permiso.ENVIO_CREAR;
@@ -32,6 +33,7 @@ class RolesInicialesIT extends PruebaIntegracion {
     void debeExistirElRolConductorConSusPermisos() {
         Rol conductor = rolRepositorio.buscarPorNombre(NombreRolVO.of("CONDUCTOR")).orElseThrow();
 
-        assertThat(conductor.getPermisos()).containsExactlyInAnyOrder(ENVIO_CONSULTAR, ENVIO_ACTUALIZAR_ESTADO);
+        assertThat(conductor.getPermisos()).containsExactlyInAnyOrder(CONDUCTOR_PRESENTAR_DOCUMENTOS, ENVIO_CONSULTAR,
+                ENVIO_ACTUALIZAR_ESTADO);
     }
 }

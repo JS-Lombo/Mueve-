@@ -155,7 +155,7 @@ permisos de sus roles.
 - **`Permiso`** es un `enum` en `autorizacion.shared.domain`. El catálogo es fijo en el código porque un
   permiso solo tiene efecto si algún caso de uso o endpoint lo comprueba. Catálogo inicial (supuesto, a
   validar): `USUARIO_CONSULTAR`, `USUARIO_DESACTIVAR`, `USUARIO_BLOQUEAR`, `ROL_GESTIONAR`, `ROL_ASIGNAR`,
-  `CONDUCTOR_HABILITAR`, `ENVIO_CREAR`, `ENVIO_CONSULTAR`, `ENVIO_ASIGNAR_CONDUCTOR`,
+  `CONDUCTOR_PRESENTAR_DOCUMENTOS`, `CONDUCTOR_HABILITAR`, `ENVIO_CREAR`, `ENVIO_CONSULTAR`, `ENVIO_ASIGNAR_CONDUCTOR`,
   `ENVIO_ACTUALIZAR_ESTADO`, `PAGO_CONSULTAR`, `PAGO_REEMBOLSAR`.
 - **`Rol`** es un agregado: los roles se crean y se les agregan o quitan permisos en ejecución.
 
@@ -181,7 +181,7 @@ app desde la que se registran, nunca un dato que envíe la app:
 | Rol | App | Permisos |
 |---|---|---|
 | `CLIENTE` | app de clientes | `ENVIO_CREAR`, `ENVIO_CONSULTAR`, `PAGO_CONSULTAR` |
-| `CONDUCTOR` | app de conductores | `ENVIO_CONSULTAR`, `ENVIO_ACTUALIZAR_ESTADO` |
+| `CONDUCTOR` | app de conductores | `ENVIO_CONSULTAR`, `ENVIO_ACTUALIZAR_ESTADO`, `CONDUCTOR_PRESENTAR_DOCUMENTOS` (`V15`) |
 
 Un conductor con el rol `CONDUCTOR` solo puede hacer envíos cuando su documentación está aprobada
 (`Conductor.puedeRealizarEnviosEn`). Los permisos de cada rol se pueden cambiar en ejecución.
@@ -217,6 +217,18 @@ las revisó, cuándo y por qué las rechazó.
 - No se presenta ni se aprueba un documento vencido (`DocumentoVencidoException`).
 - Nadie revisa sus propios documentos (`RevisionDeDocumentoPropioException`).
 - Si registra antecedentes lo comprueba el revisor en el certificado: el conductor no lo declara.
+
+### Presentar documentos
+
+Un caso de uso por documento, todos `multipart/form-data`, con el permiso `CONDUCTOR_PRESENTAR_DOCUMENTOS`. La persona
+sale del token, no de la solicitud. Responden `201` con `presentacionId` y `estado: PENDIENTE`.
+
+| Endpoint | Datos | Archivos |
+|---|---|---|
+| `POST /api/conductor/documentacion/identidad` | `dni`, `cuil` | `frente`, `dorso` |
+
+- Presentar otra vez un documento pendiente lo reemplaza y borra sus archivos anteriores.
+- Un DNI de otro conductor responde `409 DNI_DE_CONDUCTOR_YA_REGISTRADO`.
 
 ### Estado
 
