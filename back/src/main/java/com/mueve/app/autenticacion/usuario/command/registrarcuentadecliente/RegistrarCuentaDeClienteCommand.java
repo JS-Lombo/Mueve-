@@ -1,4 +1,4 @@
-package com.mueve.app.autenticacion.usuario.command.registrarclientecongoogle;
+package com.mueve.app.autenticacion.usuario.command.registrarcuentadecliente;
 
 import com.mueve.app.autenticacion.shared.domain.vo.TipoDocumento;
 
@@ -16,7 +16,7 @@ import java.time.LocalDate;
  * @param telefono        teléfono de contacto
  * @param fechaNacimiento para comprobar la edad mínima
  */
-public record RegistrarClienteConGoogleCommand(String tokenGoogle, String nombre, String apellido,
+public record RegistrarCuentaDeClienteCommand(String tokenGoogle, String nombre, String apellido,
                                                TipoDocumento tipoDocumento, String numeroDocumento,
                                                String telefono, LocalDate fechaNacimiento) {
 }

@@ -1,4 +1,4 @@
-package com.mueve.app.autenticacion.usuario.command.registrarclientecongoogle;
+package com.mueve.app.autenticacion.usuario.command.registrarcuentadecliente;
 
 import com.mueve.app.autenticacion.shared.domain.exception.TokenGoogleInvalidoException;
 import com.mueve.app.autenticacion.shared.domain.google.IdentidadGoogle;
@@ -46,7 +46,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * asignación del rol CLIENTE por el evento de integración. Solo se reemplaza la verificación con Google,
  * que necesitaría un token real.
  */
-class RegistrarClienteConGoogleControllerIT extends PruebaIntegracion {
+class RegistrarCuentaDeClienteControllerIT extends PruebaIntegracion {
 
     private static final Pattern USUARIO_ID = Pattern.compile("\"usuarioId\"\\s*:\\s*\"([0-9a-f-]{36})\"");
 
@@ -90,7 +90,7 @@ class RegistrarClienteConGoogleControllerIT extends PruebaIntegracion {
     }
 
     private MvcResult registrar(String cuerpo) throws Exception {
-        return mockMvc.perform(post(RegistrarClienteConGoogleController.RUTA)
+        return mockMvc.perform(post(RegistrarCuentaDeClienteController.RUTA)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(cuerpo))
                 .andReturn();
@@ -119,7 +119,7 @@ class RegistrarClienteConGoogleControllerIT extends PruebaIntegracion {
     void laMismaCuentaDeGoogleNoSePuedeRegistrarDosVeces() throws Exception {
         registrar(registro(String.valueOf(sufijo), "1995-04-12"));
 
-        mockMvc.perform(post(RegistrarClienteConGoogleController.RUTA)
+        mockMvc.perform(post(RegistrarCuentaDeClienteController.RUTA)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(registro(String.valueOf(sufijo + 1), "1995-04-12")))
                 .andExpect(status().isConflict())
@@ -129,7 +129,7 @@ class RegistrarClienteConGoogleControllerIT extends PruebaIntegracion {
 
     @Test
     void unMenorDeEdadRecibe422ConSuCodigoDeError() throws Exception {
-        mockMvc.perform(post(RegistrarClienteConGoogleController.RUTA)
+        mockMvc.perform(post(RegistrarCuentaDeClienteController.RUTA)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(registro(String.valueOf(sufijo), "2015-01-01")))
                 .andExpect(status().isUnprocessableContent())
@@ -139,7 +139,7 @@ class RegistrarClienteConGoogleControllerIT extends PruebaIntegracion {
 
     @Test
     void unDatoInvalidoRecibe400ConElCampo() throws Exception {
-        mockMvc.perform(post(RegistrarClienteConGoogleController.RUTA)
+        mockMvc.perform(post(RegistrarCuentaDeClienteController.RUTA)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(registro("12ab", "1995-04-12")))
                 .andExpect(status().isBadRequest())
@@ -151,7 +151,7 @@ class RegistrarClienteConGoogleControllerIT extends PruebaIntegracion {
     void unTokenDeGoogleInvalidoRecibe401() throws Exception {
         when(verificadorDeCuentaGoogle.verificar(anyString())).thenThrow(new TokenGoogleInvalidoException());
 
-        mockMvc.perform(post(RegistrarClienteConGoogleController.RUTA)
+        mockMvc.perform(post(RegistrarCuentaDeClienteController.RUTA)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(registro(String.valueOf(sufijo), "1995-04-12")))
                 .andExpect(status().isUnauthorized())

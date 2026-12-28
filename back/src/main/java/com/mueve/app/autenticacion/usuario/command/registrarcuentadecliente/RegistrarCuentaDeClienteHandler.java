@@ -1,4 +1,4 @@
-package com.mueve.app.autenticacion.usuario.command.registrarclientecongoogle;
+package com.mueve.app.autenticacion.usuario.command.registrarcuentadecliente;
 
 import com.mueve.app.autenticacion.shared.domain.google.IdentidadGoogle;
 import com.mueve.app.autenticacion.shared.domain.google.VerificadorDeCuentaGoogle;
@@ -10,25 +10,25 @@ import com.mueve.app.shared.infrastructure.persistence.escritura.TransaccionEscr
 import org.springframework.stereotype.Service;
 
 /**
- * Caso de uso: registrar un cliente con su cuenta de Google.
+ * Caso de uso: registrar la cuenta de un cliente con Google.
  *
  * <p>Verifica el token con Google y registra a la persona con el perfil {@link PerfilDeAcceso#CLIENTE}
  * (ver {@link RegistroDePersonaConGoogle}). El perfil lo fija este caso de uso: la app no puede elegir su rol.
  */
 @Service
-public class RegistrarClienteConGoogleHandler {
+public class RegistrarCuentaDeClienteHandler {
 
     private final VerificadorDeCuentaGoogle verificadorDeCuentaGoogle;
     private final RegistroDePersonaConGoogle registroDePersonaConGoogle;
 
-    public RegistrarClienteConGoogleHandler(VerificadorDeCuentaGoogle verificadorDeCuentaGoogle,
+    public RegistrarCuentaDeClienteHandler(VerificadorDeCuentaGoogle verificadorDeCuentaGoogle,
                                             RegistroDePersonaConGoogle registroDePersonaConGoogle) {
         this.verificadorDeCuentaGoogle = verificadorDeCuentaGoogle;
         this.registroDePersonaConGoogle = registroDePersonaConGoogle;
     }
 
     @TransaccionEscritura
-    public UsuarioId registrarClienteConGoogle(RegistrarClienteConGoogleCommand command) {
+    public UsuarioId registrarCuentaDeCliente(RegistrarCuentaDeClienteCommand command) {
         IdentidadGoogle cuentaGoogle = verificadorDeCuentaGoogle.verificar(command.tokenGoogle());
         DatosDePersona datos = new DatosDePersona(command.nombre(), command.apellido(), command.tipoDocumento(),
                 command.numeroDocumento(), command.telefono(), command.fechaNacimiento());

@@ -1,4 +1,4 @@
-package com.mueve.app.autenticacion.usuario.command.registrarclientecongoogle;
+package com.mueve.app.autenticacion.usuario.command.registrarcuentadecliente;
 
 import com.mueve.app.shared.domain.identificador.UsuarioId;
 import org.springframework.http.HttpStatus;
@@ -15,25 +15,25 @@ import java.util.UUID;
  * (todavía no hay sesión) y el rol CLIENTE lo asigna el servidor.
  */
 @RestController
-@RequestMapping(RegistrarClienteConGoogleController.RUTA)
-public class RegistrarClienteConGoogleController {
+@RequestMapping(RegistrarCuentaDeClienteController.RUTA)
+public class RegistrarCuentaDeClienteController {
 
     public static final String RUTA = "/api/autenticacion/registro/cliente";
 
-    private final RegistrarClienteConGoogleHandler registrarClienteConGoogleHandler;
+    private final RegistrarCuentaDeClienteHandler registrarCuentaDeClienteHandler;
 
-    public RegistrarClienteConGoogleController(RegistrarClienteConGoogleHandler registrarClienteConGoogleHandler) {
-        this.registrarClienteConGoogleHandler = registrarClienteConGoogleHandler;
+    public RegistrarCuentaDeClienteController(RegistrarCuentaDeClienteHandler registrarCuentaDeClienteHandler) {
+        this.registrarCuentaDeClienteHandler = registrarCuentaDeClienteHandler;
     }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public ClienteRegistrado registrarClienteConGoogle(@RequestBody RegistrarClienteConGoogleCommand command) {
-        UsuarioId usuarioRegistrado = registrarClienteConGoogleHandler.registrarClienteConGoogle(command);
-        return new ClienteRegistrado(usuarioRegistrado.valor());
+    public CuentaDeClienteRegistrada registrarCuentaDeCliente(@RequestBody RegistrarCuentaDeClienteCommand command) {
+        UsuarioId usuarioRegistrado = registrarCuentaDeClienteHandler.registrarCuentaDeCliente(command);
+        return new CuentaDeClienteRegistrada(usuarioRegistrado.valor());
     }
 
     /** Respuesta del registro: el identificador de la persona registrada. */
-    public record ClienteRegistrado(UUID usuarioId) {
+    public record CuentaDeClienteRegistrada(UUID usuarioId) {
     }
 }
