@@ -57,3 +57,34 @@ openssl rsa -in clave-privada.pem -pubout -out clave-publica.pem
 **En desarrollo** se pueden dejar vacías: la aplicación genera un par al arrancar y avisa en el log. Los tokens
 emitidos dejan de valer al reiniciar. **En cualquier otro entorno hay que configurarlas**, y la privada nunca
 se versiona.
+
+## Sesión y refresh token
+
+Cada inicio de sesión en un dispositivo crea una `Sesion` (agregado de `autenticacion`, tabla
+`autenticacion.sesion`). La sesión guarda **solo el SHA-256 del refresh token vigente**: quien lea la base
+de datos no puede usar las sesiones.
+
+### Formato
+
+El refresh token que recibe la app es `<sesionId>.<secreto>`:
+
+- `sesionId`: el UUID de la sesión. Permite encontrarla sin buscar por hash.
+- `secreto`: 32 bytes aleatorios (`SecureRandom`) en base64url, 43 caracteres.
+
+El valor completo solo existe en la respuesta que lo entrega y en el almacenamiento seguro del celular
+(Keychain en iOS, Keystore en Android).
+
+### Reglas
+
+| Situación | Qué pasa |
+|---|---|
+| Llega el token **vigente** de una sesión vigente | Se **rota**: se entrega uno nuevo, el anterior deja de valer y el vencimiento se extiende 30 días (`SesionRenovada`) |
+| Llega un token de la sesión que **ya fue rotado** | Alguien más lo tiene (robo o copia del dispositivo): la sesión se **cierra** con `TOKEN_REUTILIZADO` (`SesionCerrada`) y ni siquiera el token vigente vuelve a servir |
+| La sesión **venció** (30 días sin renovarse) o **está cerrada** | `401` con `TOKEN_DE_RENOVACION_INVALIDO`: hay que iniciar sesión de nuevo |
+| La persona **cierra sesión** | La sesión se cierra con `CERRADA_POR_LA_PERSONA`. Cerrarla de nuevo no cambia nada |
+
+El mensaje de error no distingue entre sesión vencida, cerrada o token reutilizado, para no dar pistas a quien
+intente usar un token ajeno.
+
+**La app debe renovar de a una vez.** Si manda dos renovaciones en paralelo con el mismo token, la segunda
+se toma como reutilización y cierra la sesión.
