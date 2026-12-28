@@ -1,13 +1,22 @@
 package com.mueve.app.conductor.conductor.command.shared.domain;
 
 import com.mueve.app.conductor.conductor.command.shared.domain.evento.ConductorRegistrado;
+import com.mueve.app.conductor.conductor.command.shared.domain.evento.DocumentoDeConductorPresentado;
+import com.mueve.app.conductor.conductor.command.shared.domain.evento.DocumentoDeConductorRevisado;
 import com.mueve.app.conductor.conductor.command.shared.domain.evento.EstadoDeConductorCambiado;
 import com.mueve.app.conductor.conductor.command.shared.domain.exception.ConductorConAntecedentesException;
+import com.mueve.app.conductor.conductor.command.shared.domain.exception.DocumentacionNoVerificadaException;
+import com.mueve.app.conductor.conductor.command.shared.domain.exception.IdentidadYaVerificadaException;
 import com.mueve.app.conductor.conductor.command.shared.domain.exception.TransicionDeEstadoDeConductorInvalidaException;
 import com.mueve.app.conductor.shared.domain.exception.RenovacionDeDocumentoInvalidaException;
+import com.mueve.app.conductor.shared.domain.exception.RevisionDeDocumentoPropioException;
+import com.mueve.app.conductor.shared.domain.revision.CausaDeRechazo;
+import com.mueve.app.conductor.shared.domain.revision.HistorialDeDocumento;
+import com.mueve.app.conductor.shared.domain.revision.MotivoDeRechazoVO;
+import com.mueve.app.conductor.shared.domain.revision.Presentacion;
+import com.mueve.app.conductor.shared.domain.revision.PresentacionId;
 import com.mueve.app.conductor.shared.domain.vo.CertificadoAntecedentesVO;
-import com.mueve.app.conductor.shared.domain.vo.CuilVO;
-import com.mueve.app.conductor.shared.domain.vo.DniVO;
+import com.mueve.app.conductor.shared.domain.vo.IdentidadVO;
 import com.mueve.app.conductor.shared.domain.vo.LicenciaConducirVO;
 import com.mueve.app.conductor.shared.domain.vo.MotivoSuspensionVO;
 import com.mueve.app.conductor.shared.domain.vo.TipoVehiculo;
@@ -16,11 +25,14 @@ import com.mueve.app.shared.domain.identificador.ConductorId;
 import com.mueve.app.shared.domain.identificador.UsuarioId;
 import com.mueve.app.shared.domain.modelo.RaizDeAgregado;
 
+import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.EnumSet;
+import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Stream;
 
 import static com.mueve.app.conductor.conductor.command.shared.domain.EstadoConductor.HABILITADO;
 import static com.mueve.app.conductor.conductor.command.shared.domain.EstadoConductor.PENDIENTE_VERIFICACION;
@@ -28,42 +40,41 @@ import static com.mueve.app.conductor.conductor.command.shared.domain.EstadoCond
 import static com.mueve.app.shared.domain.vo.Valores.requerido;
 
 /**
- * Rol de conductor de una persona ({@link UsuarioId}): su documentación legal en Argentina (DNI, CUIL,
- * licencia de conducir y certificado de antecedentes penales) y su habilitación para hacer envíos.
+ * Rol de conductor de una persona ({@link UsuarioId}): su documentación legal en Argentina (identidad, licencia de
+ * conducir y certificado de antecedentes penales) y su habilitación para hacer envíos.
  *
  * <p>Relación uno a uno con el usuario (restricción única en {@code usuario_id}) y con su vehículo
  * (el agregado {@code Vehiculo} referencia a este conductor por {@link ConductorId}).
  *
+ * <p>Cada documento se presenta y se revisa por separado (ver {@link HistorialDeDocumento}).
+ *
  * <p>Invariantes:
  * <ul>
- *   <li>El CUIL contiene el DNI del conductor. DNI y CUIL no cambian.</li>
+ *   <li>Una vez aprobada, la identidad (DNI y CUIL) no cambia.</li>
+ *   <li>Nadie revisa sus propios documentos.</li>
+ *   <li>Solo se habilita con todos los documentos aprobados y vigentes.</li>
  *   <li>Tiene motivo de suspensión si y solo si está {@link EstadoConductor#SUSPENDIDO}.</li>
- *   <li>No se aprueba a un conductor cuyo certificado registra antecedentes penales.</li>
  * </ul>
  */
 public final class Conductor extends RaizDeAgregado {
 
     private final ConductorId id;
     private final UsuarioId usuarioId;
-    private final DniVO dni;
-    private final CuilVO cuil;
-    private LicenciaConducirVO licencia;
-    private CertificadoAntecedentesVO certificadoAntecedentes;
+    private HistorialDeDocumento<IdentidadVO> identidad;
+    private HistorialDeDocumento<LicenciaConducirVO> licencia;
+    private HistorialDeDocumento<CertificadoAntecedentesVO> certificadoAntecedentes;
     private EstadoConductor estado;
     private MotivoSuspensionVO motivoSuspension;
 
     @SuppressWarnings("java:S107") // el agregado se reconstruye con todos sus datos
-    private Conductor(ConductorId id, Long version, UsuarioId usuarioId, DniVO dni, CuilVO cuil,
-                      LicenciaConducirVO licencia, CertificadoAntecedentesVO certificadoAntecedentes,
+    private Conductor(ConductorId id, Long version, UsuarioId usuarioId, HistorialDeDocumento<IdentidadVO> identidad,
+                      HistorialDeDocumento<LicenciaConducirVO> licencia,
+                      HistorialDeDocumento<CertificadoAntecedentesVO> certificadoAntecedentes,
                       EstadoConductor estado, MotivoSuspensionVO motivoSuspension) {
         super(version);
         this.id = requerido("id", id);
         this.usuarioId = requerido("usuarioId", usuarioId);
-        this.dni = requerido("dni", dni);
-        this.cuil = requerido("cuil", cuil);
-        if (!cuil.correspondeA(dni)) {
-            throw new ValorInvalidoException("cuil", "el CUIL " + cuil + " no corresponde al DNI " + dni);
-        }
+        this.identidad = requerido("identidad", identidad);
         this.licencia = requerido("licencia", licencia);
         this.certificadoAntecedentes = requerido("certificadoAntecedentes", certificadoAntecedentes);
         this.estado = requerido("estado", estado);
@@ -75,13 +86,17 @@ public final class Conductor extends RaizDeAgregado {
 
     /**
      * Registra a una persona como conductor con su documentación; queda
-     * {@link EstadoConductor#PENDIENTE_VERIFICACION} hasta que se revisen los documentos.
+     * {@link EstadoConductor#PENDIENTE_VERIFICACION} y con todos los documentos pendientes de revisión.
      */
-    public static Conductor registrar(ConductorId id, UsuarioId usuarioId, DniVO dni, CuilVO cuil,
-                                      LicenciaConducirVO licencia, CertificadoAntecedentesVO certificadoAntecedentes) {
-        Conductor conductor = new Conductor(id, null, usuarioId, dni, cuil, licencia, certificadoAntecedentes,
+    public static Conductor registrar(ConductorId id, UsuarioId usuarioId, IdentidadVO identidad,
+                                      LicenciaConducirVO licencia, CertificadoAntecedentesVO certificadoAntecedentes,
+                                      Clock reloj) {
+        Conductor conductor = new Conductor(id, null, usuarioId,
+                HistorialDeDocumento.iniciarCon(requerido("identidad", identidad), reloj),
+                HistorialDeDocumento.iniciarCon(requerido("licencia", licencia), reloj),
+                HistorialDeDocumento.iniciarCon(requerido("certificadoAntecedentes", certificadoAntecedentes), reloj),
                 PENDIENTE_VERIFICACION, null);
-        conductor.registrarEvento(new ConductorRegistrado(id.valor(), usuarioId.valor(), Instant.now()));
+        conductor.registrarEvento(new ConductorRegistrado(id.valor(), usuarioId.valor(), reloj.instant()));
         return conductor;
     }
 
@@ -89,67 +104,120 @@ public final class Conductor extends RaizDeAgregado {
      * Reconstruye un conductor existente (desde persistencia). No genera eventos.
      */
     @SuppressWarnings("java:S107")
-    public static Conductor reconstituir(ConductorId id, Long version, UsuarioId usuarioId, DniVO dni, CuilVO cuil,
-                                         LicenciaConducirVO licencia, CertificadoAntecedentesVO certificadoAntecedentes,
+    public static Conductor reconstituir(ConductorId id, Long version, UsuarioId usuarioId,
+                                         HistorialDeDocumento<IdentidadVO> identidad,
+                                         HistorialDeDocumento<LicenciaConducirVO> licencia,
+                                         HistorialDeDocumento<CertificadoAntecedentesVO> certificadoAntecedentes,
                                          EstadoConductor estado, MotivoSuspensionVO motivoSuspension) {
-        return new Conductor(id, requerido("version", version), usuarioId, dni, cuil, licencia,
+        return new Conductor(id, requerido("version", version), usuarioId, identidad, licencia,
                 certificadoAntecedentes, estado, motivoSuspension);
     }
 
+    /** Corrige el DNI y el CUIL. Solo mientras no estén aprobados. */
+    public void presentarIdentidad(IdentidadVO nuevaIdentidad, Clock reloj) {
+        if (identidad.aprobado().isPresent()) {
+            throw new IdentidadYaVerificadaException();
+        }
+        this.identidad = identidad.presentar(nuevaIdentidad, reloj);
+        registrarPresentacion(TipoDocumentoConductor.IDENTIDAD, identidad, reloj);
+    }
+
+    /** Presenta otra licencia, que tiene que vencer después de la aprobada. La anterior vale hasta aprobar la nueva. */
+    public void presentarLicencia(LicenciaConducirVO nuevaLicencia, Clock reloj) {
+        requerido("licencia", nuevaLicencia);
+        licencia.aprobado()
+                .filter(actual -> !nuevaLicencia.getFechaVencimiento().isAfter(actual.getFechaVencimiento()))
+                .ifPresent(actual -> {
+                    throw new RenovacionDeDocumentoInvalidaException(nuevaLicencia.nombre());
+                });
+        this.licencia = licencia.presentar(nuevaLicencia, reloj);
+        registrarPresentacion(TipoDocumentoConductor.LICENCIA, licencia, reloj);
+    }
+
+    /** Presenta otro certificado, emitido después del aprobado. El anterior vale hasta aprobar el nuevo. */
+    public void presentarCertificadoAntecedentes(CertificadoAntecedentesVO nuevoCertificado, Clock reloj) {
+        requerido("certificadoAntecedentes", nuevoCertificado);
+        certificadoAntecedentes.aprobado()
+                .filter(actual -> !nuevoCertificado.getFechaEmision().isAfter(actual.getFechaEmision()))
+                .ifPresent(actual -> {
+                    throw new RenovacionDeDocumentoInvalidaException(nuevoCertificado.nombre());
+                });
+        this.certificadoAntecedentes = certificadoAntecedentes.presentar(nuevoCertificado, reloj);
+        registrarPresentacion(TipoDocumentoConductor.ANTECEDENTES, certificadoAntecedentes, reloj);
+    }
+
+    /** El revisor comprobó que esa presentación es real, está vigente y corresponde a la persona. */
+    public void aprobarDocumento(TipoDocumentoConductor tipo, PresentacionId presentacionId, UsuarioId revisor,
+                                 Clock reloj) {
+        exigirRevisorAjeno(revisor);
+        switch (requerido("tipoDocumento", tipo)) {
+            case IDENTIDAD -> this.identidad = identidad.aprobar(presentacionId, revisor, reloj);
+            case LICENCIA -> this.licencia = licencia.aprobar(presentacionId, revisor, reloj);
+            case ANTECEDENTES ->
+                    this.certificadoAntecedentes = certificadoAntecedentes.aprobar(presentacionId, revisor, reloj);
+        }
+        registrarRevision(tipo, revisor, reloj);
+    }
+
     /**
-     * Verificados sus documentos, puede empezar a hacer envíos. No se aprueba si su certificado
-     * registra antecedentes penales.
+     * El revisor rechaza esa presentación. Si la causa es grave el conductor deja de poder hacer envíos, aunque
+     * tuviera un documento anterior aprobado.
      */
-    public void aprobar() {
-        if (certificadoAntecedentes.registraAntecedentes()) {
+    public void rechazarDocumento(TipoDocumentoConductor tipo, PresentacionId presentacionId, UsuarioId revisor,
+                                  MotivoDeRechazoVO motivo, Clock reloj) {
+        exigirRevisorAjeno(revisor);
+        requerido("motivoDeRechazo", motivo);
+        if (motivo.getCausa() == CausaDeRechazo.REGISTRA_ANTECEDENTES && tipo != TipoDocumentoConductor.ANTECEDENTES) {
+            throw new ValorInvalidoException("causaDeRechazo",
+                    "REGISTRA_ANTECEDENTES solo corresponde al certificado de antecedentes");
+        }
+        switch (requerido("tipoDocumento", tipo)) {
+            case IDENTIDAD -> this.identidad = identidad.rechazar(presentacionId, revisor, motivo, reloj);
+            case LICENCIA -> this.licencia = licencia.rechazar(presentacionId, revisor, motivo, reloj);
+            case ANTECEDENTES -> this.certificadoAntecedentes =
+                    certificadoAntecedentes.rechazar(presentacionId, revisor, motivo, reloj);
+        }
+        registrarRevision(tipo, revisor, reloj);
+    }
+
+    /**
+     * Con todos sus documentos aprobados y vigentes ese día, puede empezar a hacer envíos.
+     */
+    public void habilitar(LocalDate hoy) {
+        if (certificadoAntecedentes.tieneRechazoSinResolverPor(CausaDeRechazo.REGISTRA_ANTECEDENTES)) {
             throw new ConductorConAntecedentesException(id);
         }
-        cambiarEstado("aprobar", HABILITADO, null, EnumSet.of(PENDIENTE_VERIFICACION));
+        exigirEstado("habilitar", EnumSet.of(PENDIENTE_VERIFICACION));
+        List<String> faltantes = documentos()
+                .filter(documento -> !documento.estaAlDiaEn(hoy))
+                .map(documento -> documento.ultima().getDocumento().nombre())
+                .toList();
+        if (!faltantes.isEmpty()) {
+            throw new DocumentacionNoVerificadaException(faltantes);
+        }
+        cambiarEstado(HABILITADO, null);
     }
 
     public void suspender(MotivoSuspensionVO motivo) {
         requerido("motivoSuspension", motivo);
-        cambiarEstado("suspender", SUSPENDIDO, motivo, EnumSet.of(HABILITADO));
+        exigirEstado("suspender", EnumSet.of(HABILITADO));
+        cambiarEstado(SUSPENDIDO, motivo);
     }
 
     public void rehabilitar() {
-        cambiarEstado("rehabilitar", HABILITADO, null, EnumSet.of(SUSPENDIDO));
+        exigirEstado("rehabilitar", EnumSet.of(SUSPENDIDO));
+        cambiarEstado(HABILITADO, null);
     }
 
-    /** Reemplaza la licencia por una que vence después de la actual. */
-    public void renovarLicencia(LicenciaConducirVO nuevaLicencia) {
-        requerido("licencia", nuevaLicencia);
-        if (!nuevaLicencia.getFechaVencimiento().isAfter(licencia.getFechaVencimiento())) {
-            throw new RenovacionDeDocumentoInvalidaException("la licencia de conducir");
-        }
-        this.licencia = nuevaLicencia;
-    }
-
-    /**
-     * Reemplaza el certificado de antecedentes por uno emitido después del actual. Si el nuevo registra
-     * antecedentes, el conductor sigue en su estado pero no puede hacer envíos.
-     */
-    public void actualizarCertificadoAntecedentes(CertificadoAntecedentesVO nuevoCertificado) {
-        requerido("certificadoAntecedentes", nuevoCertificado);
-        if (!nuevoCertificado.getFechaEmision().isAfter(certificadoAntecedentes.getFechaEmision())) {
-            throw new RenovacionDeDocumentoInvalidaException("el certificado de antecedentes penales");
-        }
-        this.certificadoAntecedentes = nuevoCertificado;
-    }
-
-    /** Si su licencia le permite conducir ese tipo de vehículo. */
+    /** Si su licencia (la aprobada o, si todavía no hay, la última presentada) le permite conducir ese vehículo. */
     public boolean puedeConducir(TipoVehiculo tipoVehiculo) {
-        return licencia.habilitaPara(requerido("tipoVehiculo", tipoVehiculo));
+        return getLicencia().habilitaPara(requerido("tipoVehiculo", tipoVehiculo));
     }
 
-    /**
-     * Licencia y certificado de antecedentes vigentes ese día, y el certificado no registra antecedentes.
-     */
+    /** Todos sus documentos aprobados y vigentes ese día. */
     public boolean tieneDocumentacionAlDiaEn(LocalDate fecha) {
         requerido("fecha", fecha);
-        return licencia.estaVigenteEn(fecha)
-                && certificadoAntecedentes.estaVigenteEn(fecha)
-                && !certificadoAntecedentes.registraAntecedentes();
+        return documentos().allMatch(documento -> documento.estaAlDiaEn(fecha));
     }
 
     /** Habilitado y con toda su documentación al día ese día. */
@@ -157,11 +225,43 @@ public final class Conductor extends RaizDeAgregado {
         return estado == HABILITADO && tieneDocumentacionAlDiaEn(fecha);
     }
 
-    private void cambiarEstado(String accion, EstadoConductor nuevoEstado, MotivoSuspensionVO motivo,
-                               Set<EstadoConductor> estadosDeOrigenPermitidos) {
-        if (!estadosDeOrigenPermitidos.contains(estado)) {
+    private Stream<HistorialDeDocumento<?>> documentos() {
+        return Stream.of(identidad, licencia, certificadoAntecedentes);
+    }
+
+    private HistorialDeDocumento<?> historialDe(TipoDocumentoConductor tipo) {
+        return switch (tipo) {
+            case IDENTIDAD -> identidad;
+            case LICENCIA -> licencia;
+            case ANTECEDENTES -> certificadoAntecedentes;
+        };
+    }
+
+    private void exigirRevisorAjeno(UsuarioId revisor) {
+        if (requerido("revisor", revisor).equals(usuarioId)) {
+            throw new RevisionDeDocumentoPropioException();
+        }
+    }
+
+    private void registrarPresentacion(TipoDocumentoConductor tipo, HistorialDeDocumento<?> historial, Clock reloj) {
+        registrarEvento(new DocumentoDeConductorPresentado(id.valor(), tipo, historial.ultima().getId().valor(),
+                reloj.instant()));
+    }
+
+    private void registrarRevision(TipoDocumentoConductor tipo, UsuarioId revisor, Clock reloj) {
+        Presentacion<?> revisada = historialDe(tipo).ultima();
+        registrarEvento(new DocumentoDeConductorRevisado(id.valor(), tipo, revisada.getId().valor(),
+                revisada.getEstado(), revisada.getMotivoDeRechazo().map(MotivoDeRechazoVO::getCausa).orElse(null),
+                revisor.valor(), reloj.instant()));
+    }
+
+    private void exigirEstado(String accion, Set<EstadoConductor> permitidos) {
+        if (!permitidos.contains(estado)) {
             throw new TransicionDeEstadoDeConductorInvalidaException(accion, estado);
         }
+    }
+
+    private void cambiarEstado(EstadoConductor nuevoEstado, MotivoSuspensionVO motivo) {
         EstadoConductor anterior = estado;
         this.estado = nuevoEstado;
         this.motivoSuspension = motivo;
@@ -177,19 +277,25 @@ public final class Conductor extends RaizDeAgregado {
         return usuarioId;
     }
 
-    public DniVO getDni() {
-        return dni;
+    /** La identidad aprobada o, si todavía no hay, la última presentada. */
+    public IdentidadVO getIdentidad() {
+        return identidad.aprobado().orElseGet(() -> identidad.ultima().getDocumento());
     }
 
-    public CuilVO getCuil() {
-        return cuil;
-    }
-
+    /** La licencia aprobada o, si todavía no hay, la última presentada. */
     public LicenciaConducirVO getLicencia() {
+        return licencia.aprobado().orElseGet(() -> licencia.ultima().getDocumento());
+    }
+
+    public HistorialDeDocumento<IdentidadVO> getHistorialIdentidad() {
+        return identidad;
+    }
+
+    public HistorialDeDocumento<LicenciaConducirVO> getHistorialLicencia() {
         return licencia;
     }
 
-    public CertificadoAntecedentesVO getCertificadoAntecedentes() {
+    public HistorialDeDocumento<CertificadoAntecedentesVO> getHistorialCertificadoAntecedentes() {
         return certificadoAntecedentes;
     }
 

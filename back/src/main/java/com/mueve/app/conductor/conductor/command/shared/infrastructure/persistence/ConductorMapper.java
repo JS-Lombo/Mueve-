@@ -2,20 +2,37 @@ package com.mueve.app.conductor.conductor.command.shared.infrastructure.persiste
 
 import com.mueve.app.conductor.conductor.command.shared.domain.Conductor;
 import com.mueve.app.conductor.conductor.command.shared.domain.EstadoConductor;
+import com.mueve.app.conductor.conductor.command.shared.domain.TipoDocumentoConductor;
+import com.mueve.app.conductor.shared.domain.revision.CausaDeRechazo;
+import com.mueve.app.conductor.shared.domain.revision.DocumentoVerificable;
+import com.mueve.app.conductor.shared.domain.revision.EstadoDeRevision;
+import com.mueve.app.conductor.shared.domain.revision.HistorialDeDocumento;
+import com.mueve.app.conductor.shared.domain.revision.MotivoDeRechazoVO;
+import com.mueve.app.conductor.shared.domain.revision.Presentacion;
+import com.mueve.app.conductor.shared.domain.revision.PresentacionId;
 import com.mueve.app.conductor.shared.domain.vo.CertificadoAntecedentesVO;
 import com.mueve.app.conductor.shared.domain.vo.ClaseLicencia;
 import com.mueve.app.conductor.shared.domain.vo.CuilVO;
-import com.mueve.app.conductor.shared.domain.vo.DniVO;
+import com.mueve.app.conductor.shared.domain.vo.IdentidadVO;
 import com.mueve.app.conductor.shared.domain.vo.LicenciaConducirVO;
 import com.mueve.app.conductor.shared.domain.vo.MotivoSuspensionVO;
 import com.mueve.app.shared.domain.identificador.ConductorId;
 import com.mueve.app.shared.domain.identificador.UsuarioId;
 import org.springframework.stereotype.Component;
 
+import java.time.LocalDate;
 import java.util.Arrays;
+import java.util.Comparator;
 import java.util.EnumSet;
+import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
+import java.util.function.Function;
 import java.util.stream.Collectors;
+
+import static com.mueve.app.conductor.conductor.command.shared.domain.TipoDocumentoConductor.ANTECEDENTES;
+import static com.mueve.app.conductor.conductor.command.shared.domain.TipoDocumentoConductor.IDENTIDAD;
+import static com.mueve.app.conductor.conductor.command.shared.domain.TipoDocumentoConductor.LICENCIA;
 
 /**
  * Traduce el modelo {@link Conductor} a/desde {@link ConductorEntity}.
@@ -25,39 +42,87 @@ class ConductorMapper {
 
     private static final String SEPARADOR = ",";
 
+    /** Los datos propios de cada tipo de documento, como se guardan. */
+    private record Datos(String numero, String clases, LocalDate emision, LocalDate vencimiento) {
+    }
+
     ConductorEntity aEntidad(Conductor conductor) {
-        LicenciaConducirVO licencia = conductor.getLicencia();
-        CertificadoAntecedentesVO certificado = conductor.getCertificadoAntecedentes();
+        Set<DocumentoConductorEmbeddable> documentos = new HashSet<>();
+        agregar(documentos, IDENTIDAD, conductor.getHistorialIdentidad(),
+                identidad -> new Datos(identidad.getCuil().getValor(), null, null, null));
+        agregar(documentos, LICENCIA, conductor.getHistorialLicencia(),
+                licencia -> new Datos(licencia.getNumero(),
+                        licencia.getClases().stream().map(Enum::name).collect(Collectors.joining(SEPARADOR)),
+                        null, licencia.getFechaVencimiento()));
+        agregar(documentos, ANTECEDENTES, conductor.getHistorialCertificadoAntecedentes(),
+                certificado -> new Datos(certificado.getNumero(), null, certificado.getFechaEmision(), null));
         return new ConductorEntity(
                 conductor.getId().valor(),
                 conductor.getVersion(),
                 conductor.getUsuarioId().valor(),
-                conductor.getDni().getValor(),
-                conductor.getCuil().getValor(),
+                conductor.getIdentidad().getDni().getValor(),
+                conductor.getIdentidad().getCuil().getValor(),
+                conductor.getLicencia().getNumero(),
                 conductor.getEstado().name(),
                 conductor.getMotivoSuspension().map(MotivoSuspensionVO::getValor).orElse(null),
-                licencia.getNumero(),
-                licencia.getClases().stream().map(Enum::name).collect(Collectors.joining(SEPARADOR)),
-                licencia.getFechaVencimiento(),
-                certificado.getNumero(),
-                certificado.getFechaEmision(),
-                certificado.registraAntecedentes());
+                documentos);
     }
 
     Conductor aModelo(ConductorEntity entidad) {
-        Set<ClaseLicencia> clases = Arrays.stream(entidad.getClasesLicencia().split(SEPARADOR))
-                .map(ClaseLicencia::valueOf)
-                .collect(Collectors.toCollection(() -> EnumSet.noneOf(ClaseLicencia.class)));
         return Conductor.reconstituir(
                 ConductorId.of(entidad.getId()),
                 entidad.getVersion(),
                 UsuarioId.of(entidad.getUsuarioId()),
-                DniVO.of(entidad.getDni()),
-                CuilVO.of(entidad.getCuil()),
-                LicenciaConducirVO.of(entidad.getNumeroLicencia(), clases, entidad.getVencimientoLicencia()),
-                CertificadoAntecedentesVO.of(entidad.getNumeroCertificadoAntecedentes(),
-                        entidad.getEmisionCertificadoAntecedentes(), entidad.isRegistraAntecedentes()),
+                historial(entidad, IDENTIDAD, fila -> IdentidadVO.deCuil(CuilVO.of(fila.getNumero()))),
+                historial(entidad, LICENCIA, fila -> LicenciaConducirVO.of(fila.getNumero(),
+                        clases(fila.getClasesLicencia()), fila.getFechaVencimiento())),
+                historial(entidad, ANTECEDENTES,
+                        fila -> CertificadoAntecedentesVO.of(fila.getNumero(), fila.getFechaEmision())),
                 EstadoConductor.valueOf(entidad.getEstado()),
                 entidad.getMotivoSuspension() == null ? null : MotivoSuspensionVO.of(entidad.getMotivoSuspension()));
+    }
+
+    private static <T extends DocumentoVerificable> void agregar(Set<DocumentoConductorEmbeddable> documentos,
+                                                                 TipoDocumentoConductor tipo,
+                                                                 HistorialDeDocumento<T> historial,
+                                                                 Function<T, Datos> aDatos) {
+        List<Presentacion<T>> presentaciones = historial.getPresentaciones();
+        for (int orden = 0; orden < presentaciones.size(); orden++) {
+            Presentacion<T> presentacion = presentaciones.get(orden);
+            Datos datos = aDatos.apply(presentacion.getDocumento());
+            documentos.add(new DocumentoConductorEmbeddable(
+                    presentacion.getId().valor(), tipo.name(), orden,
+                    datos.numero(), datos.clases(), datos.emision(), datos.vencimiento(),
+                    presentacion.getPresentadoEn(),
+                    presentacion.getEstado().name(),
+                    presentacion.getRevisadoPor().map(UsuarioId::valor).orElse(null),
+                    presentacion.getRevisadoEn().orElse(null),
+                    presentacion.getMotivoDeRechazo().map(motivo -> motivo.getCausa().name()).orElse(null),
+                    presentacion.getMotivoDeRechazo().flatMap(MotivoDeRechazoVO::getDetalle).orElse(null)));
+        }
+    }
+
+    private static <T extends DocumentoVerificable> HistorialDeDocumento<T> historial(
+            ConductorEntity entidad, TipoDocumentoConductor tipo, Function<DocumentoConductorEmbeddable, T> aDocumento) {
+        return HistorialDeDocumento.reconstituir(entidad.getDocumentos().stream()
+                .filter(fila -> fila.getTipo().equals(tipo.name()))
+                .sorted(Comparator.comparingInt(DocumentoConductorEmbeddable::getOrden))
+                .map(fila -> Presentacion.reconstituir(
+                        PresentacionId.of(fila.getId()),
+                        aDocumento.apply(fila),
+                        fila.getPresentadoEn(),
+                        EstadoDeRevision.valueOf(fila.getEstado()),
+                        fila.getRevisadoPor() == null ? null : UsuarioId.of(fila.getRevisadoPor()),
+                        fila.getRevisadoEn(),
+                        fila.getCausaRechazo() == null ? null
+                                : MotivoDeRechazoVO.of(CausaDeRechazo.valueOf(fila.getCausaRechazo()),
+                                        fila.getDetalleRechazo())))
+                .toList());
+    }
+
+    private static Set<ClaseLicencia> clases(String nombres) {
+        return Arrays.stream(nombres.split(SEPARADOR))
+                .map(ClaseLicencia::valueOf)
+                .collect(Collectors.toCollection(() -> EnumSet.noneOf(ClaseLicencia.class)));
     }
 }

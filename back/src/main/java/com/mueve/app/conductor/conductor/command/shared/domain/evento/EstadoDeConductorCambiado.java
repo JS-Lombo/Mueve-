@@ -7,7 +7,7 @@ import java.time.Instant;
 import java.util.UUID;
 
 /**
- * Cambió el estado del conductor (aprobación, suspensión o rehabilitación).
+ * Cambió el estado del conductor (habilitación, suspensión o rehabilitación).
  *
  * @param motivo motivo de la suspensión; {@code null} en las demás transiciones
  */
