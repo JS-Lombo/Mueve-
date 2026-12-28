@@ -53,8 +53,13 @@ class DocumentoVehiculoEmbeddable {
     @Column(name = "estado", nullable = false, length = 20)
     private String estado;
 
+    /** La persona que lo revisó. Vacío si lo revisó el sistema. */
     @Column(name = "revisado_por")
     private UUID revisadoPor;
+
+    /** El verificador automático que lo revisó. Vacío si lo revisó una persona. */
+    @Column(name = "verificado_por", length = 40)
+    private String verificadoPor;
 
     @Column(name = "revisado_en")
     private Instant revisadoEn;
@@ -69,8 +74,8 @@ class DocumentoVehiculoEmbeddable {
     DocumentoVehiculoEmbeddable(UUID id, String tipo, int orden, String numero, String aseguradora,
                                 String tipoRevisionTecnica, Boolean conductorEsTitular,
                                 LocalDate fechaVencimiento, Instant presentadoEn,
-                                String estado, UUID revisadoPor, Instant revisadoEn, String causaRechazo,
-                                String detalleRechazo) {
+                                String estado, UUID revisadoPor, String verificadoPor, Instant revisadoEn,
+                                String causaRechazo, String detalleRechazo) {
         this.id = id;
         this.tipo = tipo;
         this.orden = orden;
@@ -82,6 +87,7 @@ class DocumentoVehiculoEmbeddable {
         this.presentadoEn = presentadoEn;
         this.estado = estado;
         this.revisadoPor = revisadoPor;
+        this.verificadoPor = verificadoPor;
         this.revisadoEn = revisadoEn;
         this.causaRechazo = causaRechazo;
         this.detalleRechazo = detalleRechazo;

@@ -215,6 +215,8 @@ las revisó, cuándo y por qué las rechazó.
 - El revisor decide sobre una `PresentacionId`. Si la persona la reemplazó mientras tanto, la revisión falla
   (`DocumentoSinRevisionPendienteException`) y no se aplica al documento nuevo.
 - No se presenta ni se aprueba un documento vencido (`DocumentoVencidoException`).
+- El `Revisor` es una persona de Mueve o el **sistema**, cuando lo comprobó un verificador automático. Se guarda cuál de
+  los dos: `revisado_por` o `verificado_por`.
 - Nadie revisa sus propios documentos (`RevisionDeDocumentoPropioException`).
 - Si registra antecedentes lo comprueba el revisor en el certificado: el conductor no lo declara.
 

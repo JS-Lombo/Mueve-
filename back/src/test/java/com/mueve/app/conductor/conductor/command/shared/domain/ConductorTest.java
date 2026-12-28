@@ -15,6 +15,7 @@ import com.mueve.app.conductor.shared.domain.exception.RevisionDeDocumentoPropio
 import com.mueve.app.conductor.shared.domain.revision.CausaDeRechazo;
 import com.mueve.app.conductor.shared.domain.revision.EstadoDeRevision;
 import com.mueve.app.conductor.shared.domain.revision.MotivoDeRechazoVO;
+import com.mueve.app.conductor.shared.domain.revision.Revisor;
 import com.mueve.app.conductor.shared.domain.vo.CertificadoAntecedentesVO;
 import com.mueve.app.conductor.shared.domain.vo.IdentidadVO;
 import com.mueve.app.conductor.shared.domain.vo.LicenciaConducirVO;
@@ -185,7 +186,7 @@ class ConductorTest {
                             assertThat(evento.tipo()).isEqualTo(LICENCIA);
                             assertThat(evento.resultado()).isEqualTo(EstadoDeRevision.APROBADO);
                             assertThat(evento.causaDeRechazo()).isNull();
-                            assertThat(evento.revisadoPor()).isEqualTo(REVISOR.valor());
+                            assertThat(evento.revisor()).isEqualTo(REVISOR);
                         }));
     }
 
@@ -217,10 +218,21 @@ class ConductorTest {
         Conductor conductor = ConductorMadre.unConductorPendiente(B_1);
 
         assertThatThrownBy(() -> conductor.aprobarDocumento(LICENCIA, conductor.getHistorialLicencia().ultima().orElseThrow().getId(),
-                conductor.getUsuarioId(), RELOJ)).isInstanceOf(RevisionDeDocumentoPropioException.class);
+                Revisor.persona(conductor.getUsuarioId()), RELOJ)).isInstanceOf(RevisionDeDocumentoPropioException.class);
         assertThatThrownBy(() -> conductor.rechazarDocumento(LICENCIA, conductor.getHistorialLicencia().ultima().orElseThrow().getId(),
-                conductor.getUsuarioId(), MotivoDeRechazoVO.por(CausaDeRechazo.ILEGIBLE), RELOJ))
+                Revisor.persona(conductor.getUsuarioId()), MotivoDeRechazoVO.por(CausaDeRechazo.ILEGIBLE), RELOJ))
                 .isInstanceOf(RevisionDeDocumentoPropioException.class);
+    }
+
+    @Test
+    void elSistemaTambienPuedeAprobarUnDocumento() {
+        Conductor conductor = ConductorMadre.unConductorPendiente(B_1);
+        Revisor sistema = Revisor.sistema("RENAPER");
+
+        conductor.aprobarDocumento(IDENTIDAD, conductor.getHistorialIdentidad().ultima().orElseThrow().getId(), sistema, RELOJ);
+
+        assertThat(conductor.getHistorialIdentidad().estaAlDiaEn(HOY)).isTrue();
+        assertThat(conductor.getHistorialIdentidad().ultima().orElseThrow().getRevisadoPor()).contains(sistema);
     }
 
     @Test

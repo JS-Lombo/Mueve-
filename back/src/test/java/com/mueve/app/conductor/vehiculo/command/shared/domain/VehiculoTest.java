@@ -8,6 +8,7 @@ import com.mueve.app.conductor.shared.domain.revision.CausaDeRechazo;
 import com.mueve.app.conductor.shared.domain.revision.EstadoDeRevision;
 import com.mueve.app.conductor.shared.domain.revision.MotivoDeRechazoVO;
 import com.mueve.app.conductor.shared.domain.revision.PresentacionId;
+import com.mueve.app.conductor.shared.domain.revision.Revisor;
 import com.mueve.app.conductor.shared.domain.vo.PatenteVO;
 import com.mueve.app.conductor.shared.domain.vo.RevisionTecnicaVO;
 import com.mueve.app.conductor.shared.domain.vo.SeguroObligatorioVO;
@@ -144,10 +145,10 @@ class VehiculoTest {
         Vehiculo vehiculo = VehiculoMadre.unAutoDe(conductor);
         PresentacionId cedula = vehiculo.getHistorialCedula().ultima().orElseThrow().getId();
 
-        assertThatThrownBy(() -> vehiculo.aprobarDocumento(CEDULA, cedula, conductor, conductor.getUsuarioId(), RELOJ))
+        assertThatThrownBy(() -> vehiculo.aprobarDocumento(CEDULA, cedula, conductor, Revisor.persona(conductor.getUsuarioId()), RELOJ))
                 .isInstanceOf(RevisionDeDocumentoPropioException.class);
         Conductor otro = ConductorMadre.unConductorHabilitado(B_1);
-        assertThatThrownBy(() -> vehiculo.aprobarDocumento(CEDULA, cedula, otro, conductor.getUsuarioId(), RELOJ))
+        assertThatThrownBy(() -> vehiculo.aprobarDocumento(CEDULA, cedula, otro, Revisor.persona(conductor.getUsuarioId()), RELOJ))
                 .isInstanceOf(ValorInvalidoException.class)
                 .extracting("campo").isEqualTo("conductor");
     }

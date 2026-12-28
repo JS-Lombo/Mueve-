@@ -33,7 +33,7 @@ class HistorialDeDocumentoTest {
 
     private static final LocalDate HOY = LocalDate.of(2026, 12, 28);
     private static final Clock RELOJ = relojEn(HOY);
-    private static final UsuarioId REVISOR = UsuarioId.nuevo();
+    private static final Revisor REVISOR = Revisor.persona(UsuarioId.nuevo());
     private static final Papel VIEJO = new Papel("viejo", HOY.plusDays(10));
     private static final Papel NUEVO = new Papel("nuevo", HOY.plusYears(1));
 
