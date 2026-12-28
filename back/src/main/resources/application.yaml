@@ -43,6 +43,9 @@ mueve:
       id-clave: ${MUEVE_TOKEN_ID_CLAVE:mueve-1}
       clave-privada: ${MUEVE_TOKEN_CLAVE_PRIVADA:}
       clave-publica: ${MUEVE_TOKEN_CLAVE_PUBLICA:}
+    # Sesión: cuánto vale sin renovarse. Cada renovación (rotación del refresh token) vuelve a contar el plazo.
+    sesion:
+      duracion: 30d
 
 # ---------------------------------------------------------------------------
 # Observabilidad (Datadog). Las métricas se envían por DogStatsD al Datadog Agent

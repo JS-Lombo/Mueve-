@@ -17,6 +17,8 @@ public interface UsuarioRepositorio {
 
     Optional<Usuario> buscarPorId(UsuarioId id);
 
+    Optional<Usuario> buscarPorCuentaGoogle(IdentificadorGoogleVO cuentaGoogle);
+
     boolean existeConCorreoElectronico(CorreoElectronicoVO correoElectronico);
 
     boolean existeConDocumentoIdentidad(DocumentoIdentidadVO documentoIdentidad);
