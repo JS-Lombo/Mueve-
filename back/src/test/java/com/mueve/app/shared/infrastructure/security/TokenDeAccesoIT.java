@@ -60,11 +60,14 @@ class TokenDeAccesoIT extends PruebaIntegracion {
     }
 
     @Test
-    void conElTokenQueEmiteMuevePasa() throws Exception {
+    void conElTokenQueEmiteMuevePeroSinCuentaRespondeAccesoDenegado() throws Exception {
+        // El token es válido (autentica), pero la persona no tiene una cuenta que pueda usar la aplicación.
+        // El caso con cuenta activa está en AccesoPorRequestIT.
         String token = emisorDeTokenDeAcceso.emitirPara(UsuarioId.nuevo()).valor();
 
         mockMvc.perform(get(RUTA_PROTEGIDA).header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
-                .andExpect(status().isOk());
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.codigo").value("ACCESO_DENEGADO"));
     }
 
     @Test

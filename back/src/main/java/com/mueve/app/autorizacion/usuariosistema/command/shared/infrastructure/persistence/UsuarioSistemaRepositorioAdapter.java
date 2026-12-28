@@ -3,6 +3,7 @@ package com.mueve.app.autorizacion.usuariosistema.command.shared.infrastructure.
 import com.mueve.app.autorizacion.usuariosistema.command.shared.domain.UsuarioSistema;
 import com.mueve.app.autorizacion.usuariosistema.command.shared.domain.UsuarioSistemaId;
 import com.mueve.app.autorizacion.usuariosistema.command.shared.domain.UsuarioSistemaRepositorio;
+import com.mueve.app.autorizacion.shared.infrastructure.acceso.CacheDeAccesos;
 import com.mueve.app.shared.domain.identificador.UsuarioId;
 import org.springframework.stereotype.Component;
 
@@ -16,16 +17,19 @@ public class UsuarioSistemaRepositorioAdapter implements UsuarioSistemaRepositor
 
     private final UsuarioSistemaJpaRepository usuarioSistemaJpaRepository;
     private final UsuarioSistemaMapper usuarioSistemaMapper;
+    private final CacheDeAccesos cacheDeAccesos;
 
     public UsuarioSistemaRepositorioAdapter(UsuarioSistemaJpaRepository usuarioSistemaJpaRepository,
-                                            UsuarioSistemaMapper usuarioSistemaMapper) {
+                                            UsuarioSistemaMapper usuarioSistemaMapper, CacheDeAccesos cacheDeAccesos) {
         this.usuarioSistemaJpaRepository = usuarioSistemaJpaRepository;
         this.usuarioSistemaMapper = usuarioSistemaMapper;
+        this.cacheDeAccesos = cacheDeAccesos;
     }
 
     @Override
     public void guardar(UsuarioSistema usuarioSistema) {
         usuarioSistemaJpaRepository.saveAndFlush(usuarioSistemaMapper.aEntidad(usuarioSistema));
+        cacheDeAccesos.invalidar(usuarioSistema.getUsuarioId());
     }
 
     @Override

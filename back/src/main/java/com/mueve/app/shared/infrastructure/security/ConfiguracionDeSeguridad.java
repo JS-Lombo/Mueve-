@@ -7,7 +7,6 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
-import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
@@ -24,6 +23,11 @@ import java.nio.charset.StandardCharsets;
  * <p>Cada request protegido debe traer el token de acceso de Mueve ({@code Authorization: Bearer <jwt>}),
  * que valida el decodificador de {@link ConfiguracionDeTokenDeAcceso}. Un token ausente, mal firmado,
  * vencido o de otro emisor responde {@code NO_AUTENTICADO}.
+ *
+ * <p>Además, la cuenta tiene que poder usar la aplicación: {@link ConvertidorDeTokenDeAcceso} consulta su acceso
+ * actual en cada request (en caché) y una cuenta desactivada, bloqueada o inexistente responde
+ * {@code ACCESO_DENEGADO} aunque su token siga vigente. Los permisos quedan como autoridades para proteger
+ * cada endpoint con {@code hasAuthority("ENVIO_CREAR")}.
  */
 @Configuration
 public class ConfiguracionDeSeguridad {
@@ -35,7 +39,7 @@ public class ConfiguracionDeSeguridad {
     public static final String RUTAS_DE_SESION = "/api/autenticacion/sesion/**";
 
     @Bean
-    public SecurityFilterChain cadenaDeSeguridad(HttpSecurity http) throws Exception {
+    public SecurityFilterChain cadenaDeSeguridad(HttpSecurity http, ConvertidorDeTokenDeAcceso convertidorDeTokenDeAcceso) throws Exception {
         http.csrf(AbstractHttpConfigurer::disable)
                 .httpBasic(AbstractHttpConfigurer::disable)
                 .formLogin(AbstractHttpConfigurer::disable)
@@ -44,9 +48,9 @@ public class ConfiguracionDeSeguridad {
                         .requestMatchers(HttpMethod.POST, RUTAS_DE_REGISTRO, RUTAS_DE_SESION).permitAll()
                         .requestMatchers(HttpMethod.GET, ClavesPublicasController.RUTA).permitAll()
                         .requestMatchers("/actuator/health/**", "/error").permitAll()
-                        .anyRequest().authenticated())
+                        .anyRequest().hasAuthority(ConvertidorDeTokenDeAcceso.CUENTA_ACTIVA))
                 .oauth2ResourceServer(servidorDeRecursos -> servidorDeRecursos
-                        .jwt(Customizer.withDefaults())
+                        .jwt(jwt -> jwt.jwtAuthenticationConverter(convertidorDeTokenDeAcceso))
                         .authenticationEntryPoint((solicitud, respuesta, excepcion) ->
                                 responderError(respuesta, ComunErrorCode.NO_AUTENTICADO))
                         .accessDeniedHandler((solicitud, respuesta, excepcion) ->
