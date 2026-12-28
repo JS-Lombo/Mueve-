@@ -11,6 +11,7 @@ import com.mueve.app.conductor.shared.domain.revision.PresentacionId;
 import com.mueve.app.conductor.shared.domain.vo.CaracteristicasVehiculoVO;
 import com.mueve.app.conductor.shared.domain.vo.CedulaVehiculoVO;
 import com.mueve.app.conductor.shared.domain.vo.DocumentacionVehiculoVO;
+import com.mueve.app.conductor.shared.domain.vo.LicenciaConducirVO;
 import com.mueve.app.conductor.shared.domain.vo.PatenteVO;
 import com.mueve.app.conductor.shared.domain.vo.RevisionTecnicaVO;
 import com.mueve.app.conductor.shared.domain.vo.SeguroObligatorioVO;
@@ -26,6 +27,7 @@ import com.mueve.app.shared.domain.modelo.RaizDeAgregado;
 
 import java.time.Clock;
 import java.time.LocalDate;
+import java.util.Set;
 import java.util.stream.Stream;
 
 import static com.mueve.app.shared.domain.vo.Valores.requerido;
@@ -84,7 +86,8 @@ public final class Vehiculo extends RaizDeAgregado {
         requerido("conductor", conductor);
         requerido("tipoVehiculo", tipo);
         if (!conductor.puedeConducir(tipo)) {
-            throw new VehiculoNoCompatibleConLicenciaException(tipo, conductor.getLicencia().getClases());
+            throw new VehiculoNoCompatibleConLicenciaException(tipo,
+                    conductor.getLicencia().map(LicenciaConducirVO::getClases).orElse(Set.of()));
         }
         requerido("documentacion", documentacion);
         Vehiculo vehiculo = new Vehiculo(id, null, conductor.getId(), patente, tipo, caracteristicas,
@@ -201,11 +204,11 @@ public final class Vehiculo extends RaizDeAgregado {
 
     private void registrarPresentacion(TipoDocumentoVehiculo tipoDocumento, Clock reloj) {
         registrarEvento(new DocumentoDeVehiculoPresentado(id.valor(), tipoDocumento,
-                historialDe(tipoDocumento).ultima().getId().valor(), reloj.instant()));
+                historialDe(tipoDocumento).ultima().orElseThrow().getId().valor(), reloj.instant()));
     }
 
     private void registrarRevision(TipoDocumentoVehiculo tipoDocumento, UsuarioId revisor, Clock reloj) {
-        Presentacion<?> revisada = historialDe(tipoDocumento).ultima();
+        Presentacion<?> revisada = historialDe(tipoDocumento).ultima().orElseThrow();
         registrarEvento(new DocumentoDeVehiculoRevisado(id.valor(), tipoDocumento, revisada.getId().valor(),
                 revisada.getEstado(), revisada.getMotivoDeRechazo().map(MotivoDeRechazoVO::getCausa).orElse(null),
                 revisor.valor(), reloj.instant()));

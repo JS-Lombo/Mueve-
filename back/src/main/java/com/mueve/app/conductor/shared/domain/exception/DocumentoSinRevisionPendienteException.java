@@ -8,7 +8,7 @@ import com.mueve.app.shared.domain.exception.DomainException;
  */
 public class DocumentoSinRevisionPendienteException extends DomainException {
 
-    public DocumentoSinRevisionPendienteException(String documento) {
-        super(ConductorErrorCode.DOCUMENTO_SIN_REVISION_PENDIENTE, "Esa presentación de " + documento + " ya no espera revisión");
+    public DocumentoSinRevisionPendienteException() {
+        super(ConductorErrorCode.DOCUMENTO_SIN_REVISION_PENDIENTE, "Esa presentación ya no espera revisión");
     }
 }

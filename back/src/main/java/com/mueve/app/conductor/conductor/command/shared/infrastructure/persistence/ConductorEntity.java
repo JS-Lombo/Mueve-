@@ -18,7 +18,7 @@ import java.util.UUID;
 
 /**
  * Entidad JPA (lado de escritura) de un conductor: fila de {@code conductor.conductor} y sus documentos
- * presentados. El comportamiento pertenece al modelo de dominio {@code Conductor}.
+ * presentados, con la referencia a sus archivos. El comportamiento pertenece al modelo de dominio {@code Conductor}.
  *
  * <p>DNI, CUIL y número de licencia repiten los del documento que vale, para que la base garantice que dos
  * conductores no usen el mismo.
@@ -39,7 +39,8 @@ public class ConductorEntity extends EntidadEscrituraBase {
     @Column(name = "cuil", nullable = false, unique = true, length = 11)
     private String cuil;
 
-    @Column(name = "numero_licencia", nullable = false, unique = true, length = 20)
+    /** Vacío hasta que presenta la licencia. */
+    @Column(name = "numero_licencia", unique = true, length = 20)
     private String numeroLicencia;
 
     @Column(name = "estado", nullable = false, length = 30)
@@ -53,9 +54,15 @@ public class ConductorEntity extends EntidadEscrituraBase {
             joinColumns = @JoinColumn(name = "conductor_id"))
     private Set<DocumentoConductorEmbeddable> documentos = new HashSet<>();
 
+    @ElementCollection(fetch = FetchType.EAGER)
+    @CollectionTable(name = "archivo_conductor", schema = "conductor",
+            joinColumns = @JoinColumn(name = "conductor_id"))
+    private Set<ArchivoConductorEmbeddable> archivos = new HashSet<>();
+
     @SuppressWarnings("java:S107") // una fila con muchas columnas: la construye solo el mapper
     ConductorEntity(UUID id, Long version, UUID usuarioId, String dni, String cuil, String numeroLicencia,
-                    String estado, String motivoSuspension, Set<DocumentoConductorEmbeddable> documentos) {
+                    String estado, String motivoSuspension, Set<DocumentoConductorEmbeddable> documentos,
+                    Set<ArchivoConductorEmbeddable> archivos) {
         super(id, version);
         this.usuarioId = usuarioId;
         this.dni = dni;
@@ -64,5 +71,6 @@ public class ConductorEntity extends EntidadEscrituraBase {
         this.estado = estado;
         this.motivoSuspension = motivoSuspension;
         this.documentos = documentos;
+        this.archivos = archivos;
     }
 }

@@ -17,4 +17,6 @@ public interface ConductorJpaRepository extends RepositorioEscritura<ConductorEn
     boolean existsByDni(String dni);
 
     boolean existsByCuil(String cuil);
+
+    boolean existsByNumeroLicencia(String numeroLicencia);
 }

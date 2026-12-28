@@ -120,7 +120,7 @@ class VehiculoTest {
         Vehiculo vehiculo = VehiculoMadre.unAutoEnReglaDe(conductor);
         vehiculo.presentarSeguro(SEGURO_NUEVO, RELOJ);
 
-        vehiculo.rechazarDocumento(SEGURO, vehiculo.getHistorialSeguro().ultima().getId(), conductor, REVISOR,
+        vehiculo.rechazarDocumento(SEGURO, vehiculo.getHistorialSeguro().ultima().orElseThrow().getId(), conductor, REVISOR,
                 MotivoDeRechazoVO.por(CausaDeRechazo.NO_AUTENTICO), RELOJ);
 
         assertThat(vehiculo.estaEnReglaEn(HOY)).isFalse();
@@ -142,7 +142,7 @@ class VehiculoTest {
     void suConductorNoRevisaSusDocumentos() {
         Conductor conductor = ConductorMadre.unConductorHabilitado(B_1);
         Vehiculo vehiculo = VehiculoMadre.unAutoDe(conductor);
-        PresentacionId cedula = vehiculo.getHistorialCedula().ultima().getId();
+        PresentacionId cedula = vehiculo.getHistorialCedula().ultima().orElseThrow().getId();
 
         assertThatThrownBy(() -> vehiculo.aprobarDocumento(CEDULA, cedula, conductor, conductor.getUsuarioId(), RELOJ))
                 .isInstanceOf(RevisionDeDocumentoPropioException.class);
@@ -157,7 +157,7 @@ class VehiculoTest {
         Conductor conductor = ConductorMadre.unConductorHabilitado(B_1);
         Vehiculo vehiculo = VehiculoMadre.unAutoDe(conductor);
 
-        assertThatThrownBy(() -> vehiculo.rechazarDocumento(CEDULA, vehiculo.getHistorialCedula().ultima().getId(),
+        assertThatThrownBy(() -> vehiculo.rechazarDocumento(CEDULA, vehiculo.getHistorialCedula().ultima().orElseThrow().getId(),
                 conductor, REVISOR, MotivoDeRechazoVO.por(CausaDeRechazo.REGISTRA_ANTECEDENTES), RELOJ))
                 .isInstanceOf(ValorInvalidoException.class);
     }

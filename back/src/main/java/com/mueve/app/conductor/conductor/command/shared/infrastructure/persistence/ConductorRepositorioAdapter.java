@@ -53,4 +53,9 @@ public class ConductorRepositorioAdapter implements ConductorRepositorio {
     public boolean existeConCuil(CuilVO cuil) {
         return conductorJpaRepository.existsByCuil(cuil.getValor());
     }
+
+    @Override
+    public boolean existeConNumeroDeLicencia(String numeroLicencia) {
+        return conductorJpaRepository.existsByNumeroLicencia(numeroLicencia);
+    }
 }

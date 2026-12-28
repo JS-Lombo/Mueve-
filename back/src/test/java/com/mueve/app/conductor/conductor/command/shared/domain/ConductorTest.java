@@ -8,6 +8,7 @@ import com.mueve.app.conductor.conductor.command.shared.domain.exception.Conduct
 import com.mueve.app.conductor.conductor.command.shared.domain.exception.DocumentacionNoVerificadaException;
 import com.mueve.app.conductor.conductor.command.shared.domain.exception.IdentidadYaVerificadaException;
 import com.mueve.app.conductor.conductor.command.shared.domain.exception.TransicionDeEstadoDeConductorInvalidaException;
+import com.mueve.app.conductor.shared.domain.archivo.ArchivoDeDocumento;
 import com.mueve.app.conductor.shared.domain.exception.DocumentoVencidoException;
 import com.mueve.app.conductor.shared.domain.exception.RenovacionDeDocumentoInvalidaException;
 import com.mueve.app.conductor.shared.domain.exception.RevisionDeDocumentoPropioException;
@@ -25,12 +26,14 @@ import com.mueve.app.shared.domain.identificador.UsuarioId;
 import org.junit.jupiter.api.Test;
 
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Set;
 
 import static com.mueve.app.conductor.conductor.command.shared.domain.ConductorMadre.HOY;
 import static com.mueve.app.conductor.conductor.command.shared.domain.ConductorMadre.RELOJ;
 import static com.mueve.app.conductor.conductor.command.shared.domain.ConductorMadre.REVISOR;
 import static com.mueve.app.conductor.conductor.command.shared.domain.ConductorMadre.aprobar;
+import static com.mueve.app.conductor.conductor.command.shared.domain.ConductorMadre.unosArchivos;
 import static com.mueve.app.conductor.conductor.command.shared.domain.EstadoConductor.HABILITADO;
 import static com.mueve.app.conductor.conductor.command.shared.domain.EstadoConductor.PENDIENTE_VERIFICACION;
 import static com.mueve.app.conductor.conductor.command.shared.domain.EstadoConductor.SUSPENDIDO;
@@ -49,28 +52,39 @@ class ConductorTest {
             CertificadoAntecedentesVO.of("RNR-888888", LocalDate.of(2026, 12, 1), RELOJ);
 
     private static void rechazarCertificado(Conductor conductor, CausaDeRechazo causa) {
-        conductor.rechazarDocumento(ANTECEDENTES, conductor.getHistorialCertificadoAntecedentes().ultima().getId(),
+        conductor.rechazarDocumento(ANTECEDENTES, conductor.getHistorialCertificadoAntecedentes().ultima().orElseThrow().getId(),
                 REVISOR, MotivoDeRechazoVO.por(causa), RELOJ);
     }
 
     @Test
-    void alRegistrarseQuedanPendientesElYTodosSusDocumentos() {
+    void seRegistraConSuIdentidadYFaltanLosDemasDocumentos() {
         UsuarioId usuarioId = UsuarioId.nuevo();
         IdentidadVO identidad = ConductorMadre.unaIdentidad();
+        List<ArchivoDeDocumento> fotos = ConductorMadre.unosArchivos();
 
-        Conductor conductor = Conductor.registrar(ConductorId.nuevo(), usuarioId, identidad,
-                ConductorMadre.unaLicencia(B_1), ConductorMadre.unCertificado(), RELOJ);
+        Conductor conductor = Conductor.registrar(ConductorId.nuevo(), usuarioId, identidad, fotos, RELOJ);
 
         assertThat(conductor.getEstado()).isEqualTo(PENDIENTE_VERIFICACION);
         assertThat(conductor.getIdentidad()).isEqualTo(identidad);
-        assertThat(conductor.getHistorialIdentidad().estaPendiente()).isTrue();
-        assertThat(conductor.getHistorialLicencia().estaPendiente()).isTrue();
-        assertThat(conductor.getHistorialCertificadoAntecedentes().estaPendiente()).isTrue();
+        assertThat(conductor.getHistorialIdentidad().ultima().orElseThrow().getArchivos()).isEqualTo(fotos);
+        assertThat(conductor.getLicencia()).isEmpty();
+        assertThat(conductor.puedeConducir(TipoVehiculo.AUTO)).isFalse();
         assertThat(conductor.puedeRealizarEnviosEn(HOY)).isFalse();
-        assertThat(conductor.extraerEventos())
-                .singleElement()
-                .isInstanceOfSatisfying(ConductorRegistrado.class,
-                        evento -> assertThat(evento.usuarioId()).isEqualTo(usuarioId.valor()));
+        assertThat(conductor.extraerEventos()).satisfiesExactly(
+                registrado -> assertThat(registrado).isInstanceOfSatisfying(ConductorRegistrado.class,
+                        evento -> assertThat(evento.usuarioId()).isEqualTo(usuarioId.valor())),
+                presentado -> assertThat(presentado).isInstanceOf(DocumentoDeConductorPresentado.class));
+        assertThatThrownBy(() -> conductor.habilitar(HOY)).isInstanceOf(DocumentacionNoVerificadaException.class)
+                .hasMessageContaining("el DNI, la licencia de conducir, el certificado de antecedentes penales");
+    }
+
+    @Test
+    void cadaDocumentoSePresentaConSusArchivos() {
+        Conductor conductor = ConductorMadre.unConductorRecienRegistrado(UsuarioId.nuevo());
+
+        assertThatThrownBy(() -> conductor.presentarLicencia(ConductorMadre.unaLicencia(B_1), List.of(), RELOJ))
+                .isInstanceOf(ValorInvalidoException.class)
+                .extracting("campo").isEqualTo("archivos");
     }
 
     @Test
@@ -132,7 +146,7 @@ class ConductorTest {
     @Test
     void siElNuevoCertificadoRegistraAntecedentesDejaDePoderRealizarEnvios() {
         Conductor conductor = ConductorMadre.unConductorHabilitado(B_1);
-        conductor.presentarCertificadoAntecedentes(CERTIFICADO_NUEVO, RELOJ);
+        conductor.presentarCertificadoAntecedentes(CERTIFICADO_NUEVO, unosArchivos(), RELOJ);
         assertThat(conductor.puedeRealizarEnviosEn(HOY)).isTrue();
 
         rechazarCertificado(conductor, CausaDeRechazo.REGISTRA_ANTECEDENTES);
@@ -144,7 +158,7 @@ class ConductorTest {
     @Test
     void siElNuevoCertificadoEsIlegibleSigueValiendoElAnterior() {
         Conductor conductor = ConductorMadre.unConductorHabilitado(B_1);
-        conductor.presentarCertificadoAntecedentes(CERTIFICADO_NUEVO, RELOJ);
+        conductor.presentarCertificadoAntecedentes(CERTIFICADO_NUEVO, unosArchivos(), RELOJ);
 
         rechazarCertificado(conductor, CausaDeRechazo.ILEGIBLE);
 
@@ -154,15 +168,15 @@ class ConductorTest {
     @Test
     void laLicenciaRenovadaValeCuandoSeAprueba() {
         Conductor conductor = ConductorMadre.unConductorHabilitado(B_1);
-        LicenciaConducirVO actual = conductor.getLicencia();
+        LicenciaConducirVO actual = conductor.getLicencia().orElseThrow();
         LicenciaConducirVO renovada = LicenciaConducirVO.of(actual.getNumero(), Set.of(A_1_2, B_1), LocalDate.of(2040, 1, 1));
 
-        conductor.presentarLicencia(renovada, RELOJ);
-        assertThat(conductor.getLicencia()).isEqualTo(actual);
+        conductor.presentarLicencia(renovada, unosArchivos(), RELOJ);
+        assertThat(conductor.getLicencia().orElseThrow()).isEqualTo(actual);
         assertThat(conductor.puedeConducir(TipoVehiculo.MOTOCICLETA)).isFalse();
 
         aprobar(conductor, LICENCIA);
-        assertThat(conductor.getLicencia()).isEqualTo(renovada);
+        assertThat(conductor.getLicencia().orElseThrow()).isEqualTo(renovada);
         assertThat(conductor.puedeConducir(TipoVehiculo.MOTOCICLETA)).isTrue();
         assertThat(conductor.extraerEventos()).hasSize(2)
                 .satisfiesExactly(
@@ -179,9 +193,9 @@ class ConductorTest {
     void renovarExigeUnDocumentoPosteriorAlAprobado() {
         Conductor conductor = ConductorMadre.unConductorHabilitado(B_1);
 
-        assertThatThrownBy(() -> conductor.presentarLicencia(conductor.getLicencia(), RELOJ))
+        assertThatThrownBy(() -> conductor.presentarLicencia(conductor.getLicencia().orElseThrow(), unosArchivos(), RELOJ))
                 .isInstanceOf(RenovacionDeDocumentoInvalidaException.class);
-        assertThatThrownBy(() -> conductor.presentarCertificadoAntecedentes(ConductorMadre.unCertificado(), RELOJ))
+        assertThatThrownBy(() -> conductor.presentarCertificadoAntecedentes(ConductorMadre.unCertificado(), unosArchivos(), RELOJ))
                 .isInstanceOf(RenovacionDeDocumentoInvalidaException.class);
     }
 
@@ -190,11 +204,11 @@ class ConductorTest {
         Conductor conductor = ConductorMadre.unConductorPendiente(B_1);
         IdentidadVO corregida = ConductorMadre.unaIdentidad();
 
-        conductor.presentarIdentidad(corregida, RELOJ);
+        conductor.presentarIdentidad(corregida, unosArchivos(), RELOJ);
         assertThat(conductor.getIdentidad()).isEqualTo(corregida);
 
         aprobar(conductor, IDENTIDAD);
-        assertThatThrownBy(() -> conductor.presentarIdentidad(ConductorMadre.unaIdentidad(), RELOJ))
+        assertThatThrownBy(() -> conductor.presentarIdentidad(ConductorMadre.unaIdentidad(), unosArchivos(), RELOJ))
                 .isInstanceOf(IdentidadYaVerificadaException.class);
     }
 
@@ -202,9 +216,9 @@ class ConductorTest {
     void nadieRevisaSusPropiosDocumentos() {
         Conductor conductor = ConductorMadre.unConductorPendiente(B_1);
 
-        assertThatThrownBy(() -> conductor.aprobarDocumento(LICENCIA, conductor.getHistorialLicencia().ultima().getId(),
+        assertThatThrownBy(() -> conductor.aprobarDocumento(LICENCIA, conductor.getHistorialLicencia().ultima().orElseThrow().getId(),
                 conductor.getUsuarioId(), RELOJ)).isInstanceOf(RevisionDeDocumentoPropioException.class);
-        assertThatThrownBy(() -> conductor.rechazarDocumento(LICENCIA, conductor.getHistorialLicencia().ultima().getId(),
+        assertThatThrownBy(() -> conductor.rechazarDocumento(LICENCIA, conductor.getHistorialLicencia().ultima().orElseThrow().getId(),
                 conductor.getUsuarioId(), MotivoDeRechazoVO.por(CausaDeRechazo.ILEGIBLE), RELOJ))
                 .isInstanceOf(RevisionDeDocumentoPropioException.class);
     }
@@ -213,7 +227,7 @@ class ConductorTest {
     void soloElCertificadoPuedeRechazarsePorAntecedentes() {
         Conductor conductor = ConductorMadre.unConductorPendiente(B_1);
 
-        assertThatThrownBy(() -> conductor.rechazarDocumento(LICENCIA, conductor.getHistorialLicencia().ultima().getId(),
+        assertThatThrownBy(() -> conductor.rechazarDocumento(LICENCIA, conductor.getHistorialLicencia().ultima().orElseThrow().getId(),
                 REVISOR, MotivoDeRechazoVO.por(CausaDeRechazo.REGISTRA_ANTECEDENTES), RELOJ))
                 .isInstanceOf(ValorInvalidoException.class);
     }

@@ -1,5 +1,7 @@
 package com.mueve.app.conductor.shared.domain.revision;
 
+import com.mueve.app.conductor.shared.domain.archivo.ArchivoDeDocumento;
+import com.mueve.app.conductor.shared.domain.archivo.ArchivoMadre;
 import com.mueve.app.conductor.shared.domain.exception.DocumentoSinRevisionPendienteException;
 import com.mueve.app.conductor.shared.domain.exception.DocumentoVencidoException;
 import com.mueve.app.shared.domain.exception.ValorInvalidoException;
@@ -40,11 +42,11 @@ class HistorialDeDocumentoTest {
     }
 
     private static HistorialDeDocumento<Papel> aprobada(HistorialDeDocumento<Papel> historial) {
-        return historial.aprobar(historial.ultima().getId(), REVISOR, RELOJ);
+        return historial.aprobar(historial.ultima().orElseThrow().getId(), REVISOR, RELOJ);
     }
 
     private static HistorialDeDocumento<Papel> rechazada(HistorialDeDocumento<Papel> historial, CausaDeRechazo causa) {
-        return historial.rechazar(historial.ultima().getId(), REVISOR, MotivoDeRechazoVO.por(causa), RELOJ);
+        return historial.rechazar(historial.ultima().orElseThrow().getId(), REVISOR, MotivoDeRechazoVO.por(causa), RELOJ);
     }
 
     @Test
@@ -59,8 +61,8 @@ class HistorialDeDocumentoTest {
         assertThat(aprobado.aprobado()).contains(VIEJO);
         assertThat(aprobado.estaAlDiaEn(VIEJO.vence())).isTrue();
         assertThat(aprobado.estaAlDiaEn(VIEJO.vence().plusDays(1))).isFalse();
-        assertThat(aprobado.ultima().getRevisadoPor()).contains(REVISOR);
-        assertThat(aprobado.ultima().getRevisadoEn()).contains(RELOJ.instant());
+        assertThat(aprobado.ultima().orElseThrow().getRevisadoPor()).contains(REVISOR);
+        assertThat(aprobado.ultima().orElseThrow().getRevisadoEn()).contains(RELOJ.instant());
     }
 
     @Test
@@ -93,7 +95,7 @@ class HistorialDeDocumentoTest {
     void siSeReemplazaMientrasSeRevisaLaRevisionNoSeAplicaAlNuevo() {
         HistorialDeDocumento<Papel> original = HistorialDeDocumento.iniciarCon(VIEJO, RELOJ);
         HistorialDeDocumento<Papel> reemplazado = original.presentar(NUEVO, RELOJ);
-        PresentacionId vistaPorElRevisor = original.ultima().getId();
+        PresentacionId vistaPorElRevisor = original.ultima().orElseThrow().getId();
 
         assertThat(reemplazado.getPresentaciones()).hasSize(1);
         assertThatThrownBy(() -> reemplazado.aprobar(vistaPorElRevisor, REVISOR, RELOJ))
@@ -116,16 +118,36 @@ class HistorialDeDocumentoTest {
 
         assertThatThrownBy(() -> HistorialDeDocumento.iniciarCon(VIEJO, despues)).isInstanceOf(DocumentoVencidoException.class);
         assertThatThrownBy(() -> presentado.presentar(VIEJO, despues)).isInstanceOf(DocumentoVencidoException.class);
-        assertThatThrownBy(() -> presentado.aprobar(presentado.ultima().getId(), REVISOR, despues))
+        assertThatThrownBy(() -> presentado.aprobar(presentado.ultima().orElseThrow().getId(), REVISOR, despues))
                 .isInstanceOf(DocumentoVencidoException.class);
     }
 
     @Test
     void reconstituirExigeDatosDeRevisionCoherentes() {
-        assertThatThrownBy(() -> HistorialDeDocumento.reconstituir(List.of())).isInstanceOf(ValorInvalidoException.class);
-        assertThatThrownBy(() -> Presentacion.reconstituir(PresentacionId.nuevo(), VIEJO, RELOJ.instant(),
+        assertThatThrownBy(() -> Presentacion.reconstituir(PresentacionId.nuevo(), VIEJO, List.of(), RELOJ.instant(),
                 EstadoDeRevision.APROBADO, null, null, null)).isInstanceOf(ValorInvalidoException.class);
-        assertThatThrownBy(() -> Presentacion.reconstituir(PresentacionId.nuevo(), VIEJO, RELOJ.instant(),
+        assertThatThrownBy(() -> Presentacion.reconstituir(PresentacionId.nuevo(), VIEJO, List.of(), RELOJ.instant(),
                 EstadoDeRevision.RECHAZADO, REVISOR, RELOJ.instant(), null)).isInstanceOf(ValorInvalidoException.class);
+    }
+
+    @Test
+    void unDocumentoSinPresentarNoValeNiSePuedeRevisar() {
+        HistorialDeDocumento<Papel> vacio = HistorialDeDocumento.vacio();
+
+        assertThat(vacio.ultima()).isEmpty();
+        assertThat(vacio.estaPendiente()).isFalse();
+        assertThat(vacio.estaAlDiaEn(HOY)).isFalse();
+        assertThatThrownBy(() -> vacio.aprobar(PresentacionId.nuevo(), REVISOR, RELOJ))
+                .isInstanceOf(DocumentoSinRevisionPendienteException.class);
+    }
+
+    @Test
+    void soloSeReemplazanLosArchivosDeUnaPresentacionPendiente() {
+        ArchivoDeDocumento foto = ArchivoMadre.unaReferencia();
+        HistorialDeDocumento<Papel> pendiente = HistorialDeDocumento.<Papel>vacio().presentar(VIEJO, List.of(foto), RELOJ);
+
+        assertThat(pendiente.archivosPorReemplazar()).containsExactly(foto);
+        assertThat(aprobada(pendiente).archivosPorReemplazar()).isEmpty();
+        assertThat(aprobada(pendiente).ultima().orElseThrow().getArchivos()).containsExactly(foto);
     }
 }

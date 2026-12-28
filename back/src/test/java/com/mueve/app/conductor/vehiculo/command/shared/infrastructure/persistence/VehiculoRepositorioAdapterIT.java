@@ -65,7 +65,7 @@ class VehiculoRepositorioAdapterIT extends PruebaIntegracion {
         Vehiculo cargado = vehiculoRepositorio.buscarPorId(vehiculo.getId()).orElseThrow();
         cargado.presentarSeguro(SeguroObligatorioVO.of("Sancor Seguros", "POL-777", LocalDate.of(2028, 3, 31)),
                 ConductorMadre.RELOJ);
-        cargado.rechazarDocumento(TipoDocumentoVehiculo.SEGURO, cargado.getHistorialSeguro().ultima().getId(), conductor,
+        cargado.rechazarDocumento(TipoDocumentoVehiculo.SEGURO, cargado.getHistorialSeguro().ultima().orElseThrow().getId(), conductor,
                 ConductorMadre.REVISOR, MotivoDeRechazoVO.of(CausaDeRechazo.NO_AUTENTICO, "La póliza no existe"),
                 ConductorMadre.RELOJ);
         cargado.presentarRevisionTecnica(RevisionTecnicaVO.of(TipoRevisionTecnica.RTO, LocalDate.of(2028, 8, 15)),
