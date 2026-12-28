@@ -1,5 +1,7 @@
 package com.mueve.app.conductor.conductor.command.shared.domain;
 
+import com.mueve.app.conductor.shared.domain.archivo.ArchivoDeDocumento;
+import com.mueve.app.conductor.shared.domain.archivo.ArchivoMadre;
 import com.mueve.app.conductor.shared.domain.vo.CertificadoAntecedentesVO;
 import com.mueve.app.conductor.shared.domain.vo.ClaseLicencia;
 import com.mueve.app.conductor.shared.domain.vo.CuilVO;
@@ -13,6 +15,7 @@ import java.time.Clock;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.EnumSet;
+import java.util.List;
 import java.util.Set;
 import java.util.concurrent.ThreadLocalRandom;
 
@@ -74,21 +77,33 @@ public final class ConductorMadre {
                 EMISION_CERTIFICADO);
     }
 
+    public static List<ArchivoDeDocumento> unosArchivos() {
+        return List.of(ArchivoMadre.unaReferencia(), ArchivoMadre.unaReferencia());
+    }
+
+    /** Solo presentó su identidad. */
+    public static Conductor unConductorRecienRegistrado(UsuarioId usuarioId) {
+        return Conductor.registrar(ConductorId.nuevo(), usuarioId, unaIdentidad(), unosArchivos(), RELOJ);
+    }
+
     public static Conductor unConductorPendiente(ClaseLicencia... clases) {
         return unConductorPendienteCon(unaLicencia(clases));
     }
 
     public static Conductor unConductorPendienteCon(LicenciaConducirVO licencia) {
-        return Conductor.registrar(ConductorId.nuevo(), UsuarioId.nuevo(), unaIdentidad(), licencia, unCertificado(),
-                RELOJ);
+        Conductor conductor = unConductorRecienRegistrado(UsuarioId.nuevo());
+        conductor.presentarLicencia(licencia, unosArchivos(), RELOJ);
+        conductor.presentarCertificadoAntecedentes(unCertificado(), unosArchivos(), RELOJ);
+        conductor.extraerEventos();
+        return conductor;
     }
 
     /** Aprueba la última presentación de ese documento. */
     public static void aprobar(Conductor conductor, TipoDocumentoConductor tipo) {
         conductor.aprobarDocumento(tipo, switch (tipo) {
-            case IDENTIDAD -> conductor.getHistorialIdentidad().ultima().getId();
-            case LICENCIA -> conductor.getHistorialLicencia().ultima().getId();
-            case ANTECEDENTES -> conductor.getHistorialCertificadoAntecedentes().ultima().getId();
+            case IDENTIDAD -> conductor.getHistorialIdentidad().ultima().orElseThrow().getId();
+            case LICENCIA -> conductor.getHistorialLicencia().ultima().orElseThrow().getId();
+            case ANTECEDENTES -> conductor.getHistorialCertificadoAntecedentes().ultima().orElseThrow().getId();
         }, REVISOR, RELOJ);
     }
 

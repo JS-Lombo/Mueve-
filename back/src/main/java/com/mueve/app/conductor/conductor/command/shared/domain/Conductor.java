@@ -8,6 +8,7 @@ import com.mueve.app.conductor.conductor.command.shared.domain.exception.Conduct
 import com.mueve.app.conductor.conductor.command.shared.domain.exception.DocumentacionNoVerificadaException;
 import com.mueve.app.conductor.conductor.command.shared.domain.exception.IdentidadYaVerificadaException;
 import com.mueve.app.conductor.conductor.command.shared.domain.exception.TransicionDeEstadoDeConductorInvalidaException;
+import com.mueve.app.conductor.shared.domain.archivo.ArchivoDeDocumento;
 import com.mueve.app.conductor.shared.domain.exception.RenovacionDeDocumentoInvalidaException;
 import com.mueve.app.conductor.shared.domain.exception.RevisionDeDocumentoPropioException;
 import com.mueve.app.conductor.shared.domain.revision.CausaDeRechazo;
@@ -28,6 +29,7 @@ import com.mueve.app.shared.domain.modelo.RaizDeAgregado;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.Arrays;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Optional;
@@ -46,7 +48,8 @@ import static com.mueve.app.shared.domain.vo.Valores.requerido;
  * <p>Relación uno a uno con el usuario (restricción única en {@code usuario_id}) y con su vehículo
  * (el agregado {@code Vehiculo} referencia a este conductor por {@link ConductorId}).
  *
- * <p>Cada documento se presenta y se revisa por separado (ver {@link HistorialDeDocumento}).
+ * <p>Cada documento se presenta, con sus fotos o su PDF, y se revisa por separado (ver {@link HistorialDeDocumento}).
+ * El primero es la identidad: la licencia y el certificado pueden faltar hasta que se presenten.
  *
  * <p>Invariantes:
  * <ul>
@@ -75,6 +78,9 @@ public final class Conductor extends RaizDeAgregado {
         this.id = requerido("id", id);
         this.usuarioId = requerido("usuarioId", usuarioId);
         this.identidad = requerido("identidad", identidad);
+        if (identidad.ultima().isEmpty()) {
+            throw new ValorInvalidoException("identidad", "es obligatoria");
+        }
         this.licencia = requerido("licencia", licencia);
         this.certificadoAntecedentes = requerido("certificadoAntecedentes", certificadoAntecedentes);
         this.estado = requerido("estado", estado);
@@ -85,18 +91,16 @@ public final class Conductor extends RaizDeAgregado {
     }
 
     /**
-     * Registra a una persona como conductor con su documentación; queda
-     * {@link EstadoConductor#PENDIENTE_VERIFICACION} y con todos los documentos pendientes de revisión.
+     * Registra a una persona como conductor al presentar su identidad, el primer documento. Queda
+     * {@link EstadoConductor#PENDIENTE_VERIFICACION}; la licencia y el certificado se presentan después.
      */
     public static Conductor registrar(ConductorId id, UsuarioId usuarioId, IdentidadVO identidad,
-                                      LicenciaConducirVO licencia, CertificadoAntecedentesVO certificadoAntecedentes,
-                                      Clock reloj) {
+                                      List<ArchivoDeDocumento> archivos, Clock reloj) {
         Conductor conductor = new Conductor(id, null, usuarioId,
-                HistorialDeDocumento.iniciarCon(requerido("identidad", identidad), reloj),
-                HistorialDeDocumento.iniciarCon(requerido("licencia", licencia), reloj),
-                HistorialDeDocumento.iniciarCon(requerido("certificadoAntecedentes", certificadoAntecedentes), reloj),
-                PENDIENTE_VERIFICACION, null);
+                HistorialDeDocumento.<IdentidadVO>vacio().presentar(identidad, exigirArchivos(archivos), reloj),
+                HistorialDeDocumento.vacio(), HistorialDeDocumento.vacio(), PENDIENTE_VERIFICACION, null);
         conductor.registrarEvento(new ConductorRegistrado(id.valor(), usuarioId.valor(), reloj.instant()));
+        conductor.registrarPresentacion(TipoDocumentoConductor.IDENTIDAD, conductor.identidad, reloj);
         return conductor;
     }
 
@@ -114,35 +118,36 @@ public final class Conductor extends RaizDeAgregado {
     }
 
     /** Corrige el DNI y el CUIL. Solo mientras no estén aprobados. */
-    public void presentarIdentidad(IdentidadVO nuevaIdentidad, Clock reloj) {
+    public void presentarIdentidad(IdentidadVO nuevaIdentidad, List<ArchivoDeDocumento> archivos, Clock reloj) {
         if (identidad.aprobado().isPresent()) {
             throw new IdentidadYaVerificadaException();
         }
-        this.identidad = identidad.presentar(nuevaIdentidad, reloj);
+        this.identidad = identidad.presentar(nuevaIdentidad, exigirArchivos(archivos), reloj);
         registrarPresentacion(TipoDocumentoConductor.IDENTIDAD, identidad, reloj);
     }
 
     /** Presenta otra licencia, que tiene que vencer después de la aprobada. La anterior vale hasta aprobar la nueva. */
-    public void presentarLicencia(LicenciaConducirVO nuevaLicencia, Clock reloj) {
+    public void presentarLicencia(LicenciaConducirVO nuevaLicencia, List<ArchivoDeDocumento> archivos, Clock reloj) {
         requerido("licencia", nuevaLicencia);
         licencia.aprobado()
                 .filter(actual -> !nuevaLicencia.getFechaVencimiento().isAfter(actual.getFechaVencimiento()))
                 .ifPresent(actual -> {
                     throw new RenovacionDeDocumentoInvalidaException(nuevaLicencia.nombre());
                 });
-        this.licencia = licencia.presentar(nuevaLicencia, reloj);
+        this.licencia = licencia.presentar(nuevaLicencia, exigirArchivos(archivos), reloj);
         registrarPresentacion(TipoDocumentoConductor.LICENCIA, licencia, reloj);
     }
 
     /** Presenta otro certificado, emitido después del aprobado. El anterior vale hasta aprobar el nuevo. */
-    public void presentarCertificadoAntecedentes(CertificadoAntecedentesVO nuevoCertificado, Clock reloj) {
+    public void presentarCertificadoAntecedentes(CertificadoAntecedentesVO nuevoCertificado,
+                                                 List<ArchivoDeDocumento> archivos, Clock reloj) {
         requerido("certificadoAntecedentes", nuevoCertificado);
         certificadoAntecedentes.aprobado()
                 .filter(actual -> !nuevoCertificado.getFechaEmision().isAfter(actual.getFechaEmision()))
                 .ifPresent(actual -> {
                     throw new RenovacionDeDocumentoInvalidaException(nuevoCertificado.nombre());
                 });
-        this.certificadoAntecedentes = certificadoAntecedentes.presentar(nuevoCertificado, reloj);
+        this.certificadoAntecedentes = certificadoAntecedentes.presentar(nuevoCertificado, exigirArchivos(archivos), reloj);
         registrarPresentacion(TipoDocumentoConductor.ANTECEDENTES, certificadoAntecedentes, reloj);
     }
 
@@ -188,9 +193,9 @@ public final class Conductor extends RaizDeAgregado {
             throw new ConductorConAntecedentesException(id);
         }
         exigirEstado("habilitar", EnumSet.of(PENDIENTE_VERIFICACION));
-        List<String> faltantes = documentos()
-                .filter(documento -> !documento.estaAlDiaEn(hoy))
-                .map(documento -> documento.ultima().getDocumento().nombre())
+        List<String> faltantes = Arrays.stream(TipoDocumentoConductor.values())
+                .filter(tipo -> !historialDe(tipo).estaAlDiaEn(hoy))
+                .map(TipoDocumentoConductor::getNombre)
                 .toList();
         if (!faltantes.isEmpty()) {
             throw new DocumentacionNoVerificadaException(faltantes);
@@ -209,9 +214,13 @@ public final class Conductor extends RaizDeAgregado {
         cambiarEstado(HABILITADO, null);
     }
 
-    /** Si su licencia (la aprobada o, si todavía no hay, la última presentada) le permite conducir ese vehículo. */
+    /**
+     * Si su licencia (la aprobada o, si todavía no hay, la última presentada) le permite conducir ese vehículo.
+     * Sin licencia presentada, ninguno.
+     */
     public boolean puedeConducir(TipoVehiculo tipoVehiculo) {
-        return getLicencia().habilitaPara(requerido("tipoVehiculo", tipoVehiculo));
+        requerido("tipoVehiculo", tipoVehiculo);
+        return getLicencia().filter(vigente -> vigente.habilitaPara(tipoVehiculo)).isPresent();
     }
 
     /** Todos sus documentos aprobados y vigentes ese día. */
@@ -237,6 +246,14 @@ public final class Conductor extends RaizDeAgregado {
         };
     }
 
+    /** Sin foto ni PDF el revisor no tiene qué comprobar. */
+    private static List<ArchivoDeDocumento> exigirArchivos(List<ArchivoDeDocumento> archivos) {
+        if (archivos == null || archivos.isEmpty()) {
+            throw new ValorInvalidoException("archivos", "son obligatorios");
+        }
+        return archivos;
+    }
+
     private void exigirRevisorAjeno(UsuarioId revisor) {
         if (requerido("revisor", revisor).equals(usuarioId)) {
             throw new RevisionDeDocumentoPropioException();
@@ -244,12 +261,12 @@ public final class Conductor extends RaizDeAgregado {
     }
 
     private void registrarPresentacion(TipoDocumentoConductor tipo, HistorialDeDocumento<?> historial, Clock reloj) {
-        registrarEvento(new DocumentoDeConductorPresentado(id.valor(), tipo, historial.ultima().getId().valor(),
+        registrarEvento(new DocumentoDeConductorPresentado(id.valor(), tipo, historial.ultima().orElseThrow().getId().valor(),
                 reloj.instant()));
     }
 
     private void registrarRevision(TipoDocumentoConductor tipo, UsuarioId revisor, Clock reloj) {
-        Presentacion<?> revisada = historialDe(tipo).ultima();
+        Presentacion<?> revisada = historialDe(tipo).ultima().orElseThrow();
         registrarEvento(new DocumentoDeConductorRevisado(id.valor(), tipo, revisada.getId().valor(),
                 revisada.getEstado(), revisada.getMotivoDeRechazo().map(MotivoDeRechazoVO::getCausa).orElse(null),
                 revisor.valor(), reloj.instant()));
@@ -279,12 +296,12 @@ public final class Conductor extends RaizDeAgregado {
 
     /** La identidad aprobada o, si todavía no hay, la última presentada. */
     public IdentidadVO getIdentidad() {
-        return identidad.aprobado().orElseGet(() -> identidad.ultima().getDocumento());
+        return identidad.aprobadoOUltimo().orElseThrow();
     }
 
-    /** La licencia aprobada o, si todavía no hay, la última presentada. */
-    public LicenciaConducirVO getLicencia() {
-        return licencia.aprobado().orElseGet(() -> licencia.ultima().getDocumento());
+    /** La licencia aprobada o, si todavía no hay, la última presentada. Vacía si no presentó ninguna. */
+    public Optional<LicenciaConducirVO> getLicencia() {
+        return licencia.aprobadoOUltimo();
     }
 
     public HistorialDeDocumento<IdentidadVO> getHistorialIdentidad() {

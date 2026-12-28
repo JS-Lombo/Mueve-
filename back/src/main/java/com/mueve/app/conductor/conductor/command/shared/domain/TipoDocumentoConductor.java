@@ -5,7 +5,17 @@ package com.mueve.app.conductor.conductor.command.shared.domain;
  */
 public enum TipoDocumentoConductor {
     /** DNI y CUIL. */
-    IDENTIDAD,
-    LICENCIA,
-    ANTECEDENTES
+    IDENTIDAD("el DNI"),
+    LICENCIA("la licencia de conducir"),
+    ANTECEDENTES("el certificado de antecedentes penales");
+
+    private final String nombre;
+
+    TipoDocumentoConductor(String nombre) {
+        this.nombre = nombre;
+    }
+
+    public String getNombre() {
+        return nombre;
+    }
 }

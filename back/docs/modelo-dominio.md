@@ -204,6 +204,9 @@ Que un documento tenga el formato correcto no prueba que sea real. Por eso cada 
 **revisor** lo aprueba o lo rechaza por separado. `HistorialDeDocumento` guarda todas las presentaciones con quién
 las revisó, cuándo y por qué las rechazó.
 
+- El primer documento es la **identidad**: al presentarla se registra el conductor. La licencia y los antecedentes se
+  presentan después, en cualquier orden.
+- Cada presentación lleva sus fotos o su PDF, que se guardan fuera de la base (ver [almacenamiento.md](almacenamiento.md)).
 - Vale el último documento **aprobado**. Al renovarlo, el anterior sigue valiendo hasta que se apruebe el nuevo.
 - Causas de rechazo (`CausaDeRechazo`): `ILEGIBLE`, `DATOS_NO_COINCIDEN`, `VENCIDO`, `NO_AUTENTICO`,
   `REGISTRA_ANTECEDENTES` (solo para el certificado) y `OTRA` (exige un detalle).

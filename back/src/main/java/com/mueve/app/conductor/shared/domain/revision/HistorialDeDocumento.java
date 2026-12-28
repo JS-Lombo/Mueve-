@@ -1,8 +1,8 @@
 package com.mueve.app.conductor.shared.domain.revision;
 
+import com.mueve.app.conductor.shared.domain.archivo.ArchivoDeDocumento;
 import com.mueve.app.conductor.shared.domain.exception.DocumentoSinRevisionPendienteException;
 import com.mueve.app.conductor.shared.domain.exception.DocumentoVencidoException;
-import com.mueve.app.shared.domain.exception.ValorInvalidoException;
 import com.mueve.app.shared.domain.identificador.UsuarioId;
 import lombok.EqualsAndHashCode;
 
@@ -15,7 +15,8 @@ import java.util.Optional;
 import static com.mueve.app.shared.domain.vo.Valores.requerido;
 
 /**
- * Todas las presentaciones de un mismo documento, de la más vieja a la más nueva. Inmutable.
+ * Todas las presentaciones de un mismo documento, de la más vieja a la más nueva. Puede estar vacío si todavía
+ * no se presentó. Inmutable.
  *
  * <ul>
  *   <li>Vale el último documento <b>aprobado</b>. Al renovarlo sigue valiendo hasta que se apruebe el nuevo.</li>
@@ -31,17 +32,17 @@ public final class HistorialDeDocumento<T extends DocumentoVerificable> {
     private final List<Presentacion<T>> presentaciones;
 
     private HistorialDeDocumento(List<Presentacion<T>> presentaciones) {
-        if (presentaciones == null || presentaciones.isEmpty()) {
-            throw new ValorInvalidoException("documento", "es obligatorio");
-        }
-        this.presentaciones = List.copyOf(presentaciones);
+        this.presentaciones = List.copyOf(requerido("presentaciones", presentaciones));
     }
 
-    /** Historial de un documento que se presenta por primera vez. */
+    /** Historial de un documento que todavía no se presentó. */
+    public static <T extends DocumentoVerificable> HistorialDeDocumento<T> vacio() {
+        return new HistorialDeDocumento<>(List.of());
+    }
+
+    /** Historial de un documento que se presenta por primera vez, sin archivos. */
     public static <T extends DocumentoVerificable> HistorialDeDocumento<T> iniciarCon(T documento, Clock reloj) {
-        requerido("documento", documento);
-        exigirVigente(documento, reloj);
-        return new HistorialDeDocumento<>(List.of(Presentacion.nueva(documento, reloj.instant())));
+        return HistorialDeDocumento.<T>vacio().presentar(documento, reloj);
     }
 
     /** Reconstruye un historial existente (desde persistencia), de la más vieja a la más nueva. */
@@ -51,13 +52,17 @@ public final class HistorialDeDocumento<T extends DocumentoVerificable> {
     }
 
     public HistorialDeDocumento<T> presentar(T documento, Clock reloj) {
+        return presentar(documento, List.of(), reloj);
+    }
+
+    public HistorialDeDocumento<T> presentar(T documento, List<ArchivoDeDocumento> archivos, Clock reloj) {
         requerido("documento", documento);
         exigirVigente(documento, reloj);
         List<Presentacion<T>> nuevas = new ArrayList<>(presentaciones);
         if (estaPendiente()) {
             nuevas.removeLast();
         }
-        nuevas.add(Presentacion.nueva(documento, reloj.instant()));
+        nuevas.add(Presentacion.nueva(documento, archivos, reloj.instant()));
         return new HistorialDeDocumento<>(nuevas);
     }
 
@@ -104,11 +109,25 @@ public final class HistorialDeDocumento<T extends DocumentoVerificable> {
     }
 
     public boolean estaPendiente() {
-        return ultima().getEstado() == EstadoDeRevision.PENDIENTE;
+        return pendiente().isPresent();
     }
 
-    public Presentacion<T> ultima() {
-        return presentaciones.getLast();
+    /** Los archivos de la presentación pendiente, que dejan de hacer falta si se presenta otra. */
+    public List<ArchivoDeDocumento> archivosPorReemplazar() {
+        return pendiente().map(Presentacion::getArchivos).orElse(List.of());
+    }
+
+    public Optional<Presentacion<T>> ultima() {
+        return presentaciones.isEmpty() ? Optional.empty() : Optional.of(presentaciones.getLast());
+    }
+
+    /** El documento que vale o, si todavía no hay uno aprobado, el último presentado. */
+    public Optional<T> aprobadoOUltimo() {
+        return aprobado().or(() -> ultima().map(Presentacion::getDocumento));
+    }
+
+    private Optional<Presentacion<T>> pendiente() {
+        return ultima().filter(presentacion -> presentacion.getEstado() == EstadoDeRevision.PENDIENTE);
     }
 
     public List<Presentacion<T>> getPresentaciones() {
@@ -117,10 +136,8 @@ public final class HistorialDeDocumento<T extends DocumentoVerificable> {
 
     private Presentacion<T> pendienteConId(PresentacionId id) {
         requerido("presentacionId", id);
-        if (!estaPendiente() || !ultima().getId().equals(id)) {
-            throw new DocumentoSinRevisionPendienteException(ultima().getDocumento().nombre());
-        }
-        return ultima();
+        return pendiente().filter(presentacion -> presentacion.getId().equals(id))
+                .orElseThrow(DocumentoSinRevisionPendienteException::new);
     }
 
     private HistorialDeDocumento<T> conUltima(Presentacion<T> revisada) {

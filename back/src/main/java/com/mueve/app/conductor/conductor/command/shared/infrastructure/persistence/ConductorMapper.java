@@ -3,6 +3,8 @@ package com.mueve.app.conductor.conductor.command.shared.infrastructure.persiste
 import com.mueve.app.conductor.conductor.command.shared.domain.Conductor;
 import com.mueve.app.conductor.conductor.command.shared.domain.EstadoConductor;
 import com.mueve.app.conductor.conductor.command.shared.domain.TipoDocumentoConductor;
+import com.mueve.app.conductor.shared.domain.archivo.ArchivoDeDocumento;
+import com.mueve.app.conductor.shared.domain.archivo.TipoDeArchivo;
 import com.mueve.app.conductor.shared.domain.revision.CausaDeRechazo;
 import com.mueve.app.conductor.shared.domain.revision.DocumentoVerificable;
 import com.mueve.app.conductor.shared.domain.revision.EstadoDeRevision;
@@ -27,6 +29,7 @@ import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -56,16 +59,21 @@ class ConductorMapper {
                         null, licencia.getFechaVencimiento()));
         agregar(documentos, ANTECEDENTES, conductor.getHistorialCertificadoAntecedentes(),
                 certificado -> new Datos(certificado.getNumero(), null, certificado.getFechaEmision(), null));
+        Set<ArchivoConductorEmbeddable> archivos = new HashSet<>();
+        agregarArchivos(archivos, conductor.getHistorialIdentidad());
+        agregarArchivos(archivos, conductor.getHistorialLicencia());
+        agregarArchivos(archivos, conductor.getHistorialCertificadoAntecedentes());
         return new ConductorEntity(
                 conductor.getId().valor(),
                 conductor.getVersion(),
                 conductor.getUsuarioId().valor(),
                 conductor.getIdentidad().getDni().getValor(),
                 conductor.getIdentidad().getCuil().getValor(),
-                conductor.getLicencia().getNumero(),
+                conductor.getLicencia().map(LicenciaConducirVO::getNumero).orElse(null),
                 conductor.getEstado().name(),
                 conductor.getMotivoSuspension().map(MotivoSuspensionVO::getValor).orElse(null),
-                documentos);
+                documentos,
+                archivos);
     }
 
     Conductor aModelo(ConductorEntity entidad) {
@@ -102,6 +110,26 @@ class ConductorMapper {
         }
     }
 
+    private static void agregarArchivos(Set<ArchivoConductorEmbeddable> filas, HistorialDeDocumento<?> historial) {
+        for (Presentacion<?> presentacion : historial.getPresentaciones()) {
+            List<ArchivoDeDocumento> archivos = presentacion.getArchivos();
+            for (int orden = 0; orden < archivos.size(); orden++) {
+                ArchivoDeDocumento archivo = archivos.get(orden);
+                filas.add(new ArchivoConductorEmbeddable(archivo.clave(), presentacion.getId().valor(), orden,
+                        archivo.tipo().name(), archivo.tamano(), archivo.huella()));
+            }
+        }
+    }
+
+    private static List<ArchivoDeDocumento> archivosDe(ConductorEntity entidad, UUID presentacionId) {
+        return entidad.getArchivos().stream()
+                .filter(fila -> fila.getPresentacionId().equals(presentacionId))
+                .sorted(Comparator.comparingInt(ArchivoConductorEmbeddable::getOrden))
+                .map(fila -> new ArchivoDeDocumento(fila.getClave(), TipoDeArchivo.valueOf(fila.getTipo()),
+                        fila.getTamano(), fila.getHuella()))
+                .toList();
+    }
+
     private static <T extends DocumentoVerificable> HistorialDeDocumento<T> historial(
             ConductorEntity entidad, TipoDocumentoConductor tipo, Function<DocumentoConductorEmbeddable, T> aDocumento) {
         return HistorialDeDocumento.reconstituir(entidad.getDocumentos().stream()
@@ -110,6 +138,7 @@ class ConductorMapper {
                 .map(fila -> Presentacion.reconstituir(
                         PresentacionId.of(fila.getId()),
                         aDocumento.apply(fila),
+                        archivosDe(entidad, fila.getId()),
                         fila.getPresentadoEn(),
                         EstadoDeRevision.valueOf(fila.getEstado()),
                         fila.getRevisadoPor() == null ? null : UsuarioId.of(fila.getRevisadoPor()),

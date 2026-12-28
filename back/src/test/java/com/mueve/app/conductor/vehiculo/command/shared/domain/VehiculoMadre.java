@@ -61,9 +61,9 @@ public final class VehiculoMadre {
     /** Aprueba la última presentación de ese documento. */
     public static void aprobar(Vehiculo vehiculo, Conductor conductor, TipoDocumentoVehiculo tipo) {
         vehiculo.aprobarDocumento(tipo, switch (tipo) {
-            case SEGURO -> vehiculo.getHistorialSeguro().ultima().getId();
-            case REVISION_TECNICA -> vehiculo.getHistorialRevisionTecnica().ultima().getId();
-            case CEDULA -> vehiculo.getHistorialCedula().ultima().getId();
+            case SEGURO -> vehiculo.getHistorialSeguro().ultima().orElseThrow().getId();
+            case REVISION_TECNICA -> vehiculo.getHistorialRevisionTecnica().ultima().orElseThrow().getId();
+            case CEDULA -> vehiculo.getHistorialCedula().ultima().orElseThrow().getId();
         }, conductor, ConductorMadre.REVISOR, ConductorMadre.RELOJ);
     }
 

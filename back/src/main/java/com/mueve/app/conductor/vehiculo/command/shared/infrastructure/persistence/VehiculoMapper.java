@@ -111,6 +111,7 @@ class VehiculoMapper {
                 .map(fila -> Presentacion.reconstituir(
                         PresentacionId.of(fila.getId()),
                         aDocumento.apply(fila),
+                        List.of(),
                         fila.getPresentadoEn(),
                         EstadoDeRevision.valueOf(fila.getEstado()),
                         fila.getRevisadoPor() == null ? null : UsuarioId.of(fila.getRevisadoPor()),

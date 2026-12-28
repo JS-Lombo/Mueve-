@@ -23,4 +23,6 @@ public interface ConductorRepositorio {
     boolean existeConDni(DniVO dni);
 
     boolean existeConCuil(CuilVO cuil);
+
+    boolean existeConNumeroDeLicencia(String numeroLicencia);
 }

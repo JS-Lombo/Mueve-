@@ -40,6 +40,7 @@ class ConductorRepositorioAdapterIT extends PruebaIntegracion {
         assertThat(recuperado.getHistorialCertificadoAntecedentes()).isEqualTo(conductor.getHistorialCertificadoAntecedentes());
         assertThat(conductorRepositorio.existeConDni(conductor.getIdentidad().getDni())).isTrue();
         assertThat(conductorRepositorio.existeConCuil(conductor.getIdentidad().getCuil())).isTrue();
+        assertThat(conductorRepositorio.existeConNumeroDeLicencia(conductor.getLicencia().orElseThrow().getNumero())).isTrue();
         assertThat(conductorRepositorio.existeConDni(ConductorMadre.unDni())).isFalse();
         assertThat(recuperado.getEstado()).isEqualTo(EstadoConductor.PENDIENTE_VERIFICACION);
         assertThat(conductorRepositorio.buscarPorUsuarioId(conductor.getUsuarioId())).isPresent();
@@ -67,7 +68,7 @@ class ConductorRepositorioAdapterIT extends PruebaIntegracion {
         Conductor primero = ConductorMadre.unConductorPendiente(B_1);
         conductorRepositorio.guardar(primero);
         Conductor segundo = Conductor.registrar(ConductorId.nuevo(), primero.getUsuarioId(), ConductorMadre.unaIdentidad(),
-                ConductorMadre.unaLicencia(B_1), ConductorMadre.unCertificado(), ConductorMadre.RELOJ);
+                ConductorMadre.unosArchivos(), ConductorMadre.RELOJ);
 
         assertThatThrownBy(() -> conductorRepositorio.guardar(segundo))
                 .isInstanceOf(DataIntegrityViolationException.class);
@@ -78,7 +79,7 @@ class ConductorRepositorioAdapterIT extends PruebaIntegracion {
         Conductor primero = ConductorMadre.unConductorPendiente(B_1);
         conductorRepositorio.guardar(primero);
         Conductor segundo = Conductor.registrar(ConductorId.nuevo(), UsuarioId.nuevo(), primero.getIdentidad(),
-                ConductorMadre.unaLicencia(B_1), ConductorMadre.unCertificado(), ConductorMadre.RELOJ);
+                ConductorMadre.unosArchivos(), ConductorMadre.RELOJ);
 
         assertThatThrownBy(() -> conductorRepositorio.guardar(segundo))
                 .isInstanceOf(DataIntegrityViolationException.class);
@@ -91,12 +92,12 @@ class ConductorRepositorioAdapterIT extends PruebaIntegracion {
 
         Conductor cargado = conductorRepositorio.buscarPorId(conductor.getId()).orElseThrow();
         cargado.presentarCertificadoAntecedentes(
-                CertificadoAntecedentesVO.of("RNR-424242", LocalDate.of(2026, 12, 1)), ConductorMadre.RELOJ);
+                CertificadoAntecedentesVO.of("RNR-424242", LocalDate.of(2026, 12, 1)), ConductorMadre.unosArchivos(), ConductorMadre.RELOJ);
         cargado.rechazarDocumento(TipoDocumentoConductor.ANTECEDENTES,
-                cargado.getHistorialCertificadoAntecedentes().ultima().getId(), ConductorMadre.REVISOR,
+                cargado.getHistorialCertificadoAntecedentes().ultima().orElseThrow().getId(), ConductorMadre.REVISOR,
                 MotivoDeRechazoVO.of(CausaDeRechazo.NO_AUTENTICO, "El QR no coincide"), ConductorMadre.RELOJ);
         cargado.presentarCertificadoAntecedentes(
-                CertificadoAntecedentesVO.of("RNR-515151", LocalDate.of(2026, 12, 5)), ConductorMadre.RELOJ);
+                CertificadoAntecedentesVO.of("RNR-515151", LocalDate.of(2026, 12, 5)), ConductorMadre.unosArchivos(), ConductorMadre.RELOJ);
         conductorRepositorio.guardar(cargado);
 
         Conductor actualizado = conductorRepositorio.buscarPorId(conductor.getId()).orElseThrow();
@@ -113,10 +114,22 @@ class ConductorRepositorioAdapterIT extends PruebaIntegracion {
         conductorRepositorio.guardar(conductor);
 
         Conductor cargado = conductorRepositorio.buscarPorId(conductor.getId()).orElseThrow();
-        cargado.presentarIdentidad(ConductorMadre.unaIdentidad(), ConductorMadre.RELOJ);
+        cargado.presentarIdentidad(ConductorMadre.unaIdentidad(), ConductorMadre.unosArchivos(), ConductorMadre.RELOJ);
         conductorRepositorio.guardar(cargado);
 
         assertThat(conductorRepositorio.existeConDni(conductor.getIdentidad().getDni())).isFalse();
         assertThat(conductorRepositorio.existeConDni(cargado.getIdentidad().getDni())).isTrue();
+    }
+
+    @Test
+    void debePersistirUnConductorQueSoloPresentoSuIdentidad() {
+        Conductor conductor = ConductorMadre.unConductorRecienRegistrado(UsuarioId.nuevo());
+
+        conductorRepositorio.guardar(conductor);
+
+        Conductor recuperado = conductorRepositorio.buscarPorId(conductor.getId()).orElseThrow();
+        assertThat(recuperado.getHistorialIdentidad()).isEqualTo(conductor.getHistorialIdentidad());
+        assertThat(recuperado.getLicencia()).isEmpty();
+        assertThat(recuperado.getHistorialCertificadoAntecedentes().getPresentaciones()).isEmpty();
     }
 }
