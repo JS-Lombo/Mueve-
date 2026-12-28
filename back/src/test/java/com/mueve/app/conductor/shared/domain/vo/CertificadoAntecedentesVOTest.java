@@ -18,12 +18,12 @@ class CertificadoAntecedentesVOTest {
 
     @Test
     void normalizaElNumero() {
-        assertThat(CertificadoAntecedentesVO.of(" rnr-123 456 ", EMISION, false, RELOJ).getNumero()).isEqualTo("RNR-123456");
+        assertThat(CertificadoAntecedentesVO.of(" rnr-123 456 ", EMISION, RELOJ).getNumero()).isEqualTo("RNR-123456");
     }
 
     @Test
     void esVigenteDuranteUnAnioDesdeSuEmision() {
-        CertificadoAntecedentesVO certificado = CertificadoAntecedentesVO.of("RNR-123456", EMISION, false, RELOJ);
+        CertificadoAntecedentesVO certificado = CertificadoAntecedentesVO.of("RNR-123456", EMISION, RELOJ);
 
         assertThat(certificado.getFechaVencimiento()).isEqualTo(LocalDate.of(2027, 3, 10));
         assertThat(certificado.estaVigenteEn(EMISION)).isTrue();
@@ -33,25 +33,19 @@ class CertificadoAntecedentesVOTest {
     }
 
     @Test
-    void indicaSiRegistraAntecedentes() {
-        assertThat(CertificadoAntecedentesVO.of("RNR-1", EMISION, true, RELOJ).registraAntecedentes()).isTrue();
-        assertThat(CertificadoAntecedentesVO.of("RNR-2", EMISION, false, RELOJ).registraAntecedentes()).isFalse();
-    }
-
-    @Test
     void laFechaDeEmisionNoPuedeSerFutura() {
-        assertThatThrownBy(() -> CertificadoAntecedentesVO.of("RNR-123456", HOY.plusDays(1), false, RELOJ))
+        assertThatThrownBy(() -> CertificadoAntecedentesVO.of("RNR-123456", HOY.plusDays(1), RELOJ))
                 .isInstanceOf(ValorInvalidoException.class)
                 .extracting("campo").isEqualTo("emisionCertificadoAntecedentes");
     }
 
     @Test
     void validaElNumeroYLaFecha() {
-        assertThatThrownBy(() -> CertificadoAntecedentesVO.of("", EMISION, false, RELOJ))
+        assertThatThrownBy(() -> CertificadoAntecedentesVO.of("", EMISION, RELOJ))
                 .isInstanceOf(ValorInvalidoException.class);
-        assertThatThrownBy(() -> CertificadoAntecedentesVO.of("AB", EMISION, false, RELOJ))
+        assertThatThrownBy(() -> CertificadoAntecedentesVO.of("AB", EMISION, RELOJ))
                 .isInstanceOf(ValorInvalidoException.class);
-        assertThatThrownBy(() -> CertificadoAntecedentesVO.of("RNR-123456", null, false, RELOJ))
+        assertThatThrownBy(() -> CertificadoAntecedentesVO.of("RNR-123456", null, RELOJ))
                 .isInstanceOf(ValorInvalidoException.class);
     }
 }

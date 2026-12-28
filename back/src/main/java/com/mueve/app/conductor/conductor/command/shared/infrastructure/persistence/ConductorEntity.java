@@ -1,19 +1,27 @@
 package com.mueve.app.conductor.conductor.command.shared.infrastructure.persistence;
 
 import com.mueve.app.shared.infrastructure.persistence.escritura.EntidadEscrituraBase;
+import jakarta.persistence.CollectionTable;
 import jakarta.persistence.Column;
+import jakarta.persistence.ElementCollection;
 import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.JoinColumn;
 import jakarta.persistence.Table;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
-import java.time.LocalDate;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.UUID;
 
 /**
- * Entidad JPA (lado de escritura) de un conductor: fila de {@code conductor.conductor}.
- * El comportamiento pertenece al modelo de dominio {@code Conductor}.
+ * Entidad JPA (lado de escritura) de un conductor: fila de {@code conductor.conductor} y sus documentos
+ * presentados. El comportamiento pertenece al modelo de dominio {@code Conductor}.
+ *
+ * <p>DNI, CUIL y número de licencia repiten los del documento que vale, para que la base garantice que dos
+ * conductores no usen el mismo.
  */
 @Getter
 @Entity
@@ -25,11 +33,14 @@ public class ConductorEntity extends EntidadEscrituraBase {
     @Column(name = "usuario_id", nullable = false, unique = true, updatable = false)
     private UUID usuarioId;
 
-    @Column(name = "dni", nullable = false, unique = true, updatable = false, length = 8)
+    @Column(name = "dni", nullable = false, unique = true, length = 8)
     private String dni;
 
-    @Column(name = "cuil", nullable = false, unique = true, updatable = false, length = 11)
+    @Column(name = "cuil", nullable = false, unique = true, length = 11)
     private String cuil;
+
+    @Column(name = "numero_licencia", nullable = false, unique = true, length = 20)
+    private String numeroLicencia;
 
     @Column(name = "estado", nullable = false, length = 30)
     private String estado;
@@ -37,41 +48,21 @@ public class ConductorEntity extends EntidadEscrituraBase {
     @Column(name = "motivo_suspension", length = 255)
     private String motivoSuspension;
 
-    @Column(name = "numero_licencia", nullable = false, length = 20)
-    private String numeroLicencia;
-
-    /** Nombres de {@code ClaseLicencia} separados por comas. */
-    @Column(name = "clases_licencia", nullable = false, length = 100)
-    private String clasesLicencia;
-
-    @Column(name = "vencimiento_licencia", nullable = false)
-    private LocalDate vencimientoLicencia;
-
-    @Column(name = "numero_certificado_antecedentes", nullable = false, length = 30)
-    private String numeroCertificadoAntecedentes;
-
-    @Column(name = "emision_certificado_antecedentes", nullable = false)
-    private LocalDate emisionCertificadoAntecedentes;
-
-    @Column(name = "registra_antecedentes", nullable = false)
-    private boolean registraAntecedentes;
+    @ElementCollection(fetch = FetchType.EAGER)
+    @CollectionTable(name = "documento_conductor", schema = "conductor",
+            joinColumns = @JoinColumn(name = "conductor_id"))
+    private Set<DocumentoConductorEmbeddable> documentos = new HashSet<>();
 
     @SuppressWarnings("java:S107") // una fila con muchas columnas: la construye solo el mapper
-    ConductorEntity(UUID id, Long version, UUID usuarioId, String dni, String cuil, String estado,
-                    String motivoSuspension, String numeroLicencia, String clasesLicencia,
-                    LocalDate vencimientoLicencia, String numeroCertificadoAntecedentes,
-                    LocalDate emisionCertificadoAntecedentes, boolean registraAntecedentes) {
+    ConductorEntity(UUID id, Long version, UUID usuarioId, String dni, String cuil, String numeroLicencia,
+                    String estado, String motivoSuspension, Set<DocumentoConductorEmbeddable> documentos) {
         super(id, version);
         this.usuarioId = usuarioId;
         this.dni = dni;
         this.cuil = cuil;
+        this.numeroLicencia = numeroLicencia;
         this.estado = estado;
         this.motivoSuspension = motivoSuspension;
-        this.numeroLicencia = numeroLicencia;
-        this.clasesLicencia = clasesLicencia;
-        this.vencimientoLicencia = vencimientoLicencia;
-        this.numeroCertificadoAntecedentes = numeroCertificadoAntecedentes;
-        this.emisionCertificadoAntecedentes = emisionCertificadoAntecedentes;
-        this.registraAntecedentes = registraAntecedentes;
+        this.documentos = documentos;
     }
 }

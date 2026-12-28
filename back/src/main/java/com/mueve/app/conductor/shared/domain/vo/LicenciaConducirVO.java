@@ -1,5 +1,6 @@
 package com.mueve.app.conductor.shared.domain.vo;
 
+import com.mueve.app.conductor.shared.domain.revision.DocumentoVerificable;
 import com.mueve.app.shared.domain.exception.ValorInvalidoException;
 import com.mueve.app.shared.domain.vo.Valores;
 import lombok.EqualsAndHashCode;
@@ -15,7 +16,7 @@ import java.util.regex.Pattern;
  * Licencia Nacional de Conducir: número, clases que habilita y fecha de vencimiento.
  */
 @EqualsAndHashCode
-public final class LicenciaConducirVO {
+public final class LicenciaConducirVO implements DocumentoVerificable {
 
     private static final Pattern NUMERO = Pattern.compile("^[0-9]{5,20}$");
 
@@ -48,7 +49,13 @@ public final class LicenciaConducirVO {
         return clases.stream().anyMatch(tipoVehiculo::admiteClase);
     }
 
+    @Override
+    public String nombre() {
+        return "la licencia de conducir";
+    }
+
     /** Vigente hasta el día de vencimiento, inclusive. */
+    @Override
     public boolean estaVigenteEn(LocalDate fecha) {
         return !fecha.isAfter(fechaVencimiento);
     }

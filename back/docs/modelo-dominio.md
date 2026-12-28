@@ -185,26 +185,45 @@ El **rol de conductor** de una persona: referencia a `UsuarioId` (1 a 1, `UNIQUE
 `ConductorId` vive en el shared kernel porque `envios` lo referenciará. Su documentación sigue la normativa
 **argentina**.
 
-| Atributo | Value Object | Reglas |
+| Documento | Value Object | Reglas |
 |---|---|---|
-| `dni` | `DniVO` | 7 u 8 dígitos, sin puntos. Único e inmutable |
-| `cuil` | `CuilVO` | 11 dígitos: prefijo 20/23/24/27, el DNI con 8 dígitos y dígito verificador (módulo 11). Debe contener el `dni`. Único e inmutable |
-| `licencia` | `LicenciaConducirVO` | Licencia Nacional de Conducir: número de 5–20 dígitos, una o más `ClaseLicencia` (A.1.1…E.1), fecha de vencimiento |
-| `certificadoAntecedentes` | `CertificadoAntecedentesVO` | Registro Nacional de Reincidencia: número, fecha de emisión (no futura) y si registra antecedentes. Mueve lo acepta **un año** desde su emisión |
-| `estado` | `EstadoConductor` | ver máquina de estados |
-| `motivoSuspension` | `MotivoSuspensionVO` | solo si está `SUSPENDIDO` (también `CHECK` en BD) |
+| Identidad | `IdentidadVO` | `DniVO` (7 u 8 dígitos) y `CuilVO` (prefijo 20/23/24/27, DNI y dígito verificador), que debe contener ese DNI. Únicos. No cambia una vez aprobada |
+| Licencia | `LicenciaConducirVO` | Licencia Nacional de Conducir: número de 5–20 dígitos, una o más `ClaseLicencia` (A.1.1…E.1), fecha de vencimiento |
+| Antecedentes | `CertificadoAntecedentesVO` | Registro Nacional de Reincidencia: número y fecha de emisión (no futura). Por política de Mueve se acepta **un año** desde su emisión |
+
+### Revisión de cada documento
+
+Que un documento tenga el formato correcto no prueba que sea real. Por eso cada uno se **presenta** y un
+**revisor** lo aprueba o lo rechaza por separado. `HistorialDeDocumento` guarda todas las presentaciones con quién
+las revisó, cuándo y por qué las rechazó.
+
+- Vale el último documento **aprobado**. Al renovarlo, el anterior sigue valiendo hasta que se apruebe el nuevo.
+- Causas de rechazo (`CausaDeRechazo`): `ILEGIBLE`, `DATOS_NO_COINCIDEN`, `VENCIDO`, `NO_AUTENTICO`,
+  `REGISTRA_ANTECEDENTES` (solo para el certificado) y `OTRA` (exige un detalle).
+- `NO_AUTENTICO` y `REGISTRA_ANTECEDENTES` son **graves**: dejan sin efecto también al documento aprobado antes,
+  hasta que se apruebe otra presentación.
+- El revisor decide sobre una `PresentacionId`. Si la persona la reemplazó mientras tanto, la revisión falla
+  (`DocumentoSinRevisionPendienteException`) y no se aplica al documento nuevo.
+- No se presenta ni se aprueba un documento vencido (`DocumentoVencidoException`).
+- Nadie revisa sus propios documentos (`RevisionDeDocumentoPropioException`).
+- Si registra antecedentes lo comprueba el revisor en el certificado: el conductor no lo declara.
+
+### Estado
+
+`motivoSuspension` (`MotivoSuspensionVO`) existe solo si está `SUSPENDIDO` (también `CHECK` en BD).
 
 ```
-PENDIENTE_VERIFICACION ──aprobar()──► HABILITADO ──suspender(motivo)──► SUSPENDIDO ──rehabilitar()──► HABILITADO
+PENDIENTE_VERIFICACION ──habilitar()──► HABILITADO ──suspender(motivo)──► SUSPENDIDO ──rehabilitar()──► HABILITADO
 ```
 
-- `aprobar()`: falla con `ConductorConAntecedentesException` si el certificado registra antecedentes.
-- `tieneDocumentacionAlDiaEn(fecha)`: licencia vigente, certificado vigente y sin antecedentes.
+- `habilitar(hoy)`: exige los tres documentos aprobados y vigentes (`DocumentacionNoVerificadaException`) y que no
+  registre antecedentes (`ConductorConAntecedentesException`).
+- `tieneDocumentacionAlDiaEn(fecha)`: los tres documentos aprobados y vigentes ese día.
 - `puedeRealizarEnviosEn(fecha)`: `HABILITADO` **y** documentación al día ese día.
-- `puedeConducir(tipoVehiculo)`: alguna clase de la licencia lo permite. Las clases C y E también habilitan los
-  vehículos de la clase B (Ley 24.449, art. 16).
-- `renovarLicencia(nueva)` y `actualizarCertificadoAntecedentes(nuevo)`: el nuevo documento debe vencer o
-  haberse emitido después del actual (`RenovacionDeDocumentoInvalidaException`).
+- `puedeConducir(tipoVehiculo)`: alguna clase de la licencia lo permite. Usa la licencia aprobada o, si todavía no
+  hay, la última presentada. Las clases C y E también habilitan los vehículos de la clase B (Ley 24.449, art. 16).
+- `presentarLicencia(nueva)` y `presentarCertificadoAntecedentes(nuevo)`: el nuevo debe vencer o haberse emitido
+  después del aprobado (`RenovacionDeDocumentoInvalidaException`).
 - La mayoría de edad del conductor depende de la fecha de nacimiento, que vive en `Usuario` (otro bounded
   context): la validará el caso de uso de registro consultando un puerto, no el modelo.
 
