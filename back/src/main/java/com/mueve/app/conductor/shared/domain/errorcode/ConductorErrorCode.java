@@ -7,10 +7,14 @@ import com.mueve.app.shared.domain.errorcode.ErrorCode;
  */
 public enum ConductorErrorCode implements ErrorCode {
 
+    // 404: no existe
+    CONDUCTOR_NO_REGISTRADO(404, "Presente primero su DNI para registrarse como conductor"),
+
     // 409: choca con el estado actual
     TRANSICION_DE_ESTADO_DE_CONDUCTOR_INVALIDA(409, "El conductor no admite ese cambio de estado"),
     DOCUMENTO_SIN_REVISION_PENDIENTE(409, "El documento ya no espera revisión"),
     DNI_DE_CONDUCTOR_YA_REGISTRADO(409, "Ya hay un conductor registrado con ese DNI"),
+    LICENCIA_YA_REGISTRADA(409, "Ya hay un conductor registrado con esa licencia"),
     IDENTIDAD_YA_VERIFICADA(409, "La identidad del conductor ya fue verificada"),
 
     // 422: incumple una regla de negocio
