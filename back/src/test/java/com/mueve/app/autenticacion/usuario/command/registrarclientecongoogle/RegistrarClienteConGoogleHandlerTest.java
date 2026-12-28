@@ -12,6 +12,7 @@ import com.mueve.app.autenticacion.usuario.command.shared.domain.exception.Corre
 import com.mueve.app.autenticacion.usuario.command.shared.domain.exception.CuentaGoogleYaRegistradaException;
 import com.mueve.app.autenticacion.usuario.command.shared.domain.exception.DocumentoIdentidadYaRegistradoException;
 import com.mueve.app.autenticacion.usuario.command.shared.domain.exception.EdadMinimaNoCumplidaException;
+import com.mueve.app.autenticacion.usuario.command.shared.registro.RegistroDePersonaConGoogle;
 import com.mueve.app.shared.domain.acceso.PerfilDeAcceso;
 import com.mueve.app.shared.domain.evento.PersonaRegistrada;
 import com.mueve.app.shared.domain.evento.PublicadorDeEventos;
@@ -47,7 +48,8 @@ class RegistrarClienteConGoogleHandlerTest {
     private final UsuarioRepositorio usuarioRepositorio = mock(UsuarioRepositorio.class);
     private final PublicadorDeEventos publicadorDeEventos = mock(PublicadorDeEventos.class);
     private final RegistrarClienteConGoogleHandler handler =
-            new RegistrarClienteConGoogleHandler(verificador, usuarioRepositorio, publicadorDeEventos, RELOJ);
+            new RegistrarClienteConGoogleHandler(verificador,
+                    new RegistroDePersonaConGoogle(usuarioRepositorio, publicadorDeEventos, RELOJ));
 
     @BeforeEach
     void cuentaDeGoogleValida() {
