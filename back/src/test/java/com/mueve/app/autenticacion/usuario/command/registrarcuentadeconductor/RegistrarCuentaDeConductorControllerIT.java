@@ -1,11 +1,11 @@
-package com.mueve.app.autenticacion.usuario.command.registrarconductorcongoogle;
+package com.mueve.app.autenticacion.usuario.command.registrarcuentadeconductor;
 
 import com.jayway.jsonpath.JsonPath;
 import com.mueve.app.autenticacion.shared.domain.google.IdentidadGoogle;
 import com.mueve.app.autenticacion.shared.domain.google.VerificadorDeCuentaGoogle;
 import com.mueve.app.autenticacion.shared.domain.vo.CorreoElectronicoVO;
 import com.mueve.app.autenticacion.shared.domain.vo.IdentificadorGoogleVO;
-import com.mueve.app.autenticacion.usuario.command.registrarclientecongoogle.RegistrarClienteConGoogleController;
+import com.mueve.app.autenticacion.usuario.command.registrarcuentadecliente.RegistrarCuentaDeClienteController;
 import com.mueve.app.autenticacion.usuario.command.shared.domain.UsuarioRepositorio;
 import com.mueve.app.autorizacion.rol.command.shared.domain.RolRepositorio;
 import com.mueve.app.autorizacion.shared.domain.identificador.RolId;
@@ -41,7 +41,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * Registro de conductores de punta a punta, incluido el cliente que se hace conductor. Solo se reemplaza la
  * verificación con Google, que necesitaría un token real.
  */
-class RegistrarConductorConGoogleControllerIT extends PruebaIntegracion {
+class RegistrarCuentaDeConductorControllerIT extends PruebaIntegracion {
 
     private static final String SOLO_EL_TOKEN = "{\"tokenGoogle\": \"token-de-google\"}";
 
@@ -104,7 +104,7 @@ class RegistrarConductorConGoogleControllerIT extends PruebaIntegracion {
 
     @Test
     void debeRegistrarAUnaPersonaNuevaConElRolConductor() throws Exception {
-        UsuarioId usuarioId = registrado(RegistrarConductorConGoogleController.RUTA, registroCompleto);
+        UsuarioId usuarioId = registrado(RegistrarCuentaDeConductorController.RUTA, registroCompleto);
 
         assertThat(usuarioRepositorio.buscarPorId(usuarioId)).isPresent();
         assertThat(cuentaDe(usuarioId).getRoles()).containsExactly(rol("CONDUCTOR"));
@@ -112,11 +112,11 @@ class RegistrarConductorConGoogleControllerIT extends PruebaIntegracion {
 
     @Test
     void unClientePuedeHacerseConductorYConservaSuRolAunqueRepitaElRegistro() throws Exception {
-        UsuarioId cliente = registrado(RegistrarClienteConGoogleController.RUTA, registroCompleto);
+        UsuarioId cliente = registrado(RegistrarCuentaDeClienteController.RUTA, registroCompleto);
         assertThat(consultaDeAcceso.accesoDe(cliente).orElseThrow().permisos()).doesNotContain("ENVIO_ACTUALIZAR_ESTADO");
 
-        assertThat(registrado(RegistrarConductorConGoogleController.RUTA, SOLO_EL_TOKEN)).isEqualTo(cliente);
-        assertThat(registrado(RegistrarConductorConGoogleController.RUTA, SOLO_EL_TOKEN)).isEqualTo(cliente);
+        assertThat(registrado(RegistrarCuentaDeConductorController.RUTA, SOLO_EL_TOKEN)).isEqualTo(cliente);
+        assertThat(registrado(RegistrarCuentaDeConductorController.RUTA, SOLO_EL_TOKEN)).isEqualTo(cliente);
 
         assertThat(cuentaDe(cliente).getRoles()).containsExactlyInAnyOrder(rol("CLIENTE"), rol("CONDUCTOR"));
         assertThat(consultaDeAcceso.accesoDe(cliente).orElseThrow().permisos())
@@ -125,12 +125,12 @@ class RegistrarConductorConGoogleControllerIT extends PruebaIntegracion {
 
     @Test
     void unaCuentaBloqueadaNoPuedeHacerseConductor() throws Exception {
-        UsuarioId cliente = registrado(RegistrarClienteConGoogleController.RUTA, registroCompleto);
+        UsuarioId cliente = registrado(RegistrarCuentaDeClienteController.RUTA, registroCompleto);
         UsuarioSistema cuenta = cuentaDe(cliente);
         cuenta.bloquear(MotivoBloqueoVO.of("Suplantación de identidad"));
         usuarioSistemaRepositorio.guardar(cuenta);
 
-        registrar(RegistrarConductorConGoogleController.RUTA, SOLO_EL_TOKEN)
+        registrar(RegistrarCuentaDeConductorController.RUTA, SOLO_EL_TOKEN)
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.codigo").value("CUENTA_SIN_ACCESO"));
 
@@ -139,7 +139,7 @@ class RegistrarConductorConGoogleControllerIT extends PruebaIntegracion {
 
     @Test
     void aUnaPersonaNuevaLeFaltanDatosSiSoloMandaElToken() throws Exception {
-        registrar(RegistrarConductorConGoogleController.RUTA, SOLO_EL_TOKEN)
+        registrar(RegistrarCuentaDeConductorController.RUTA, SOLO_EL_TOKEN)
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.codigo").value("VALOR_INVALIDO"));
     }

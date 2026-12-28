@@ -1,4 +1,4 @@
-package com.mueve.app.autenticacion.usuario.command.registrarclientecongoogle;
+package com.mueve.app.autenticacion.usuario.command.registrarcuentadecliente;
 
 import com.mueve.app.autenticacion.shared.domain.exception.TokenGoogleInvalidoException;
 import com.mueve.app.autenticacion.shared.domain.google.IdentidadGoogle;
@@ -35,7 +35,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
-class RegistrarClienteConGoogleHandlerTest {
+class RegistrarCuentaDeClienteHandlerTest {
 
     private static final ZoneId ZONA = ZoneId.of("America/Argentina/Buenos_Aires");
     private static final Clock RELOJ = Clock.fixed(LocalDate.of(2026, 12, 16).atStartOfDay(ZONA).toInstant(), ZONA);
@@ -47,8 +47,8 @@ class RegistrarClienteConGoogleHandlerTest {
     private final VerificadorDeCuentaGoogle verificador = mock(VerificadorDeCuentaGoogle.class);
     private final UsuarioRepositorio usuarioRepositorio = mock(UsuarioRepositorio.class);
     private final PublicadorDeEventos publicadorDeEventos = mock(PublicadorDeEventos.class);
-    private final RegistrarClienteConGoogleHandler handler =
-            new RegistrarClienteConGoogleHandler(verificador,
+    private final RegistrarCuentaDeClienteHandler handler =
+            new RegistrarCuentaDeClienteHandler(verificador,
                     new RegistroDePersonaConGoogle(usuarioRepositorio, publicadorDeEventos, RELOJ));
 
     @BeforeEach
@@ -56,18 +56,18 @@ class RegistrarClienteConGoogleHandlerTest {
         when(verificador.verificar(TOKEN)).thenReturn(CUENTA_GOOGLE);
     }
 
-    private static RegistrarClienteConGoogleCommand unRegistro(String nombre, String apellido, LocalDate fechaNacimiento) {
-        return new RegistrarClienteConGoogleCommand(TOKEN, nombre, apellido, TipoDocumento.DNI,
+    private static RegistrarCuentaDeClienteCommand unRegistro(String nombre, String apellido, LocalDate fechaNacimiento) {
+        return new RegistrarCuentaDeClienteCommand(TOKEN, nombre, apellido, TipoDocumento.DNI,
                 "30111222", "+5491123456789", fechaNacimiento);
     }
 
-    private static RegistrarClienteConGoogleCommand unRegistroValido() {
+    private static RegistrarCuentaDeClienteCommand unRegistroValido() {
         return unRegistro(null, null, LocalDate.of(1995, 4, 12));
     }
 
     @Test
     void debeRegistrarAlClienteConLosDatosDeGoogleYPublicarQueSeRegistroComoCliente() {
-        UsuarioId usuarioId = handler.registrarClienteConGoogle(unRegistroValido());
+        UsuarioId usuarioId = handler.registrarCuentaDeCliente(unRegistroValido());
 
         ArgumentCaptor<Usuario> guardado = ArgumentCaptor.forClass(Usuario.class);
         verify(usuarioRepositorio).guardar(guardado.capture());
@@ -85,7 +85,7 @@ class RegistrarClienteConGoogleHandlerTest {
 
     @Test
     void elNombreYApellidoEscritosEnLaAppTienenPrioridadSobreLosDeGoogle() {
-        handler.registrarClienteConGoogle(unRegistro("Ana María", "Gómez Pérez", LocalDate.of(1995, 4, 12)));
+        handler.registrarCuentaDeCliente(unRegistro("Ana María", "Gómez Pérez", LocalDate.of(1995, 4, 12)));
 
         ArgumentCaptor<Usuario> guardado = ArgumentCaptor.forClass(Usuario.class);
         verify(usuarioRepositorio).guardar(guardado.capture());
@@ -97,7 +97,7 @@ class RegistrarClienteConGoogleHandlerTest {
         when(verificador.verificar(TOKEN)).thenReturn(new IdentidadGoogle(CUENTA_GOOGLE.identificador(),
                 CUENTA_GOOGLE.correoElectronico(), "Ana", null));
 
-        assertThatThrownBy(() -> handler.registrarClienteConGoogle(unRegistroValido()))
+        assertThatThrownBy(() -> handler.registrarCuentaDeCliente(unRegistroValido()))
                 .isInstanceOf(ValorInvalidoException.class)
                 .extracting("campo").isEqualTo("apellido");
         verify(usuarioRepositorio, never()).guardar(any());
@@ -107,7 +107,7 @@ class RegistrarClienteConGoogleHandlerTest {
     void noRegistraUnaCuentaDeGoogleYaRegistrada() {
         when(usuarioRepositorio.existeConCuentaGoogle(CUENTA_GOOGLE.identificador())).thenReturn(true);
 
-        assertThatThrownBy(() -> handler.registrarClienteConGoogle(unRegistroValido()))
+        assertThatThrownBy(() -> handler.registrarCuentaDeCliente(unRegistroValido()))
                 .isInstanceOf(CuentaGoogleYaRegistradaException.class);
         verify(usuarioRepositorio, never()).guardar(any());
         verifyNoInteractions(publicadorDeEventos);
@@ -117,7 +117,7 @@ class RegistrarClienteConGoogleHandlerTest {
     void noRegistraUnCorreoYaRegistrado() {
         when(usuarioRepositorio.existeConCorreoElectronico(CUENTA_GOOGLE.correoElectronico())).thenReturn(true);
 
-        assertThatThrownBy(() -> handler.registrarClienteConGoogle(unRegistroValido()))
+        assertThatThrownBy(() -> handler.registrarCuentaDeCliente(unRegistroValido()))
                 .isInstanceOf(CorreoElectronicoYaRegistradoException.class);
         verifyNoInteractions(publicadorDeEventos);
     }
@@ -126,14 +126,14 @@ class RegistrarClienteConGoogleHandlerTest {
     void noRegistraUnDocumentoYaRegistrado() {
         when(usuarioRepositorio.existeConDocumentoIdentidad(any())).thenReturn(true);
 
-        assertThatThrownBy(() -> handler.registrarClienteConGoogle(unRegistroValido()))
+        assertThatThrownBy(() -> handler.registrarCuentaDeCliente(unRegistroValido()))
                 .isInstanceOf(DocumentoIdentidadYaRegistradoException.class);
         verifyNoInteractions(publicadorDeEventos);
     }
 
     @Test
     void noRegistraAUnMenorDeEdad() {
-        assertThatThrownBy(() -> handler.registrarClienteConGoogle(unRegistro(null, null, LocalDate.of(2008, 12, 17))))
+        assertThatThrownBy(() -> handler.registrarCuentaDeCliente(unRegistro(null, null, LocalDate.of(2008, 12, 17))))
                 .isInstanceOf(EdadMinimaNoCumplidaException.class);
         verify(usuarioRepositorio, never()).guardar(any());
         verifyNoInteractions(publicadorDeEventos);
@@ -143,7 +143,7 @@ class RegistrarClienteConGoogleHandlerTest {
     void conUnTokenInvalidoNoConsultaNadaMas() {
         when(verificador.verificar(TOKEN)).thenThrow(new TokenGoogleInvalidoException());
 
-        assertThatThrownBy(() -> handler.registrarClienteConGoogle(unRegistroValido()))
+        assertThatThrownBy(() -> handler.registrarCuentaDeCliente(unRegistroValido()))
                 .isInstanceOf(TokenGoogleInvalidoException.class);
         verifyNoInteractions(usuarioRepositorio, publicadorDeEventos);
     }

@@ -1,4 +1,4 @@
-package com.mueve.app.autenticacion.usuario.command.registrarconductorcongoogle;
+package com.mueve.app.autenticacion.usuario.command.registrarcuentadeconductor;
 
 import com.mueve.app.shared.domain.identificador.UsuarioId;
 import org.springframework.http.HttpStatus;
@@ -15,25 +15,25 @@ import java.util.UUID;
  * (todavía no hay sesión) y el rol CONDUCTOR lo asigna el servidor.
  */
 @RestController
-@RequestMapping(RegistrarConductorConGoogleController.RUTA)
-public class RegistrarConductorConGoogleController {
+@RequestMapping(RegistrarCuentaDeConductorController.RUTA)
+public class RegistrarCuentaDeConductorController {
 
     public static final String RUTA = "/api/autenticacion/registro/conductor";
 
-    private final RegistrarConductorConGoogleHandler registrarConductorConGoogleHandler;
+    private final RegistrarCuentaDeConductorHandler registrarCuentaDeConductorHandler;
 
-    public RegistrarConductorConGoogleController(RegistrarConductorConGoogleHandler registrarConductorConGoogleHandler) {
-        this.registrarConductorConGoogleHandler = registrarConductorConGoogleHandler;
+    public RegistrarCuentaDeConductorController(RegistrarCuentaDeConductorHandler registrarCuentaDeConductorHandler) {
+        this.registrarCuentaDeConductorHandler = registrarCuentaDeConductorHandler;
     }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public ConductorRegistrado registrarConductorConGoogle(@RequestBody RegistrarConductorConGoogleCommand command) {
-        UsuarioId usuarioRegistrado = registrarConductorConGoogleHandler.registrarConductorConGoogle(command);
-        return new ConductorRegistrado(usuarioRegistrado.valor());
+    public CuentaDeConductorRegistrada registrarCuentaDeConductor(@RequestBody RegistrarCuentaDeConductorCommand command) {
+        UsuarioId usuarioRegistrado = registrarCuentaDeConductorHandler.registrarCuentaDeConductor(command);
+        return new CuentaDeConductorRegistrada(usuarioRegistrado.valor());
     }
 
     /** Respuesta del registro: el identificador de la persona registrada. */
-    public record ConductorRegistrado(UUID usuarioId) {
+    public record CuentaDeConductorRegistrada(UUID usuarioId) {
     }
 }

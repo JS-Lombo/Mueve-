@@ -52,6 +52,13 @@ Unicidad: correo, (tipo, número) de documento y cuenta de Google tienen `UNIQUE
 de registro consulta `existeConCuentaGoogle`, `existeConCorreoElectronico` y `existeConDocumentoIdentidad`
 antes de guardar.
 
+### Dónde va el registro de cada app
+
+Registrarse crea la **cuenta de la persona** (`Usuario`), no un cliente ni un conductor. Por eso
+`RegistrarCuentaDeCliente` y `RegistrarCuentaDeConductor` están en `autenticacion`, dueño de esos datos. El
+`Conductor` nace después, en el bounded context `conductor`, cuando la persona presenta su documentación. Si
+`cliente` llega a tener datos propios, los crea escuchando `PersonaRegistrada`.
+
 ### Registro de clientes con Google
 
 `POST /api/autenticacion/registro/cliente` (público, lo llama la app de clientes):

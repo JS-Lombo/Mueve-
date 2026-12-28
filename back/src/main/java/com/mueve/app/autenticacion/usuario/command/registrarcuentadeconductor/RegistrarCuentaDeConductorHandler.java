@@ -1,4 +1,4 @@
-package com.mueve.app.autenticacion.usuario.command.registrarconductorcongoogle;
+package com.mueve.app.autenticacion.usuario.command.registrarcuentadeconductor;
 
 import com.mueve.app.autenticacion.shared.domain.exception.CuentaSinAccesoException;
 import com.mueve.app.autenticacion.shared.domain.google.IdentidadGoogle;
@@ -19,7 +19,7 @@ import java.time.Clock;
 import java.util.Optional;
 
 /**
- * Caso de uso: registrar un conductor con su cuenta de Google.
+ * Caso de uso: registrar la cuenta de un conductor con Google.
  *
  * <ul>
  *   <li>Persona nueva: se registra con el perfil {@link PerfilDeAcceso#CONDUCTOR}
@@ -32,7 +32,7 @@ import java.util.Optional;
  * habilitado en el bounded context {@code conductor}.
  */
 @Service
-public class RegistrarConductorConGoogleHandler {
+public class RegistrarCuentaDeConductorHandler {
 
     private final VerificadorDeCuentaGoogle verificadorDeCuentaGoogle;
     private final UsuarioRepositorio usuarioRepositorio;
@@ -41,7 +41,7 @@ public class RegistrarConductorConGoogleHandler {
     private final PublicadorDeEventos publicadorDeEventos;
     private final Clock reloj;
 
-    public RegistrarConductorConGoogleHandler(VerificadorDeCuentaGoogle verificadorDeCuentaGoogle,
+    public RegistrarCuentaDeConductorHandler(VerificadorDeCuentaGoogle verificadorDeCuentaGoogle,
                                               UsuarioRepositorio usuarioRepositorio, ConsultaDeAcceso consultaDeAcceso,
                                               RegistroDePersonaConGoogle registroDePersonaConGoogle,
                                               PublicadorDeEventos publicadorDeEventos, Clock reloj) {
@@ -57,7 +57,7 @@ public class RegistrarConductorConGoogleHandler {
      * @throws CuentaSinAccesoException si la persona ya estaba registrada y su cuenta está desactivada o bloqueada
      */
     @TransaccionEscritura
-    public UsuarioId registrarConductorConGoogle(RegistrarConductorConGoogleCommand command) {
+    public UsuarioId registrarCuentaDeConductor(RegistrarCuentaDeConductorCommand command) {
         IdentidadGoogle cuentaGoogle = verificadorDeCuentaGoogle.verificar(command.tokenGoogle());
         Optional<Usuario> yaRegistrada = usuarioRepositorio.buscarPorCuentaGoogle(cuentaGoogle.identificador());
         if (yaRegistrada.isPresent()) {

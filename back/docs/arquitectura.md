@@ -202,7 +202,7 @@ publica un **evento de integración** del shared kernel (`shared/domain/evento`)
 `PublicadorDeEventos`, y el otro lo escucha con `@EventListener` en un slice propio:
 
 ```
-autenticacion: RegistrarClienteConGoogleHandler ──PersonaRegistrada(usuarioId, CLIENTE)──►
+autenticacion: RegistrarCuentaDeClienteHandler ──PersonaRegistrada(usuarioId, CLIENTE)──►
 autorizacion:  OtorgarAccesoInicialHandler (crea UsuarioSistema con el rol CLIENTE)
 ```
 

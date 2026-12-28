@@ -1,4 +1,4 @@
-package com.mueve.app.autenticacion.usuario.command.registrarconductorcongoogle;
+package com.mueve.app.autenticacion.usuario.command.registrarcuentadeconductor;
 
 import com.mueve.app.autenticacion.shared.domain.exception.CuentaSinAccesoException;
 import com.mueve.app.autenticacion.shared.domain.exception.TokenGoogleInvalidoException;
@@ -38,7 +38,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
-class RegistrarConductorConGoogleHandlerTest {
+class RegistrarCuentaDeConductorHandlerTest {
 
     private static final ZoneId ZONA = ZoneId.of("America/Argentina/Buenos_Aires");
     private static final LocalDate HOY = LocalDate.of(2026, 12, 28);
@@ -52,7 +52,7 @@ class RegistrarConductorConGoogleHandlerTest {
     private final UsuarioRepositorio usuarioRepositorio = mock(UsuarioRepositorio.class);
     private final ConsultaDeAcceso consultaDeAcceso = mock(ConsultaDeAcceso.class);
     private final PublicadorDeEventos publicadorDeEventos = mock(PublicadorDeEventos.class);
-    private final RegistrarConductorConGoogleHandler handler = new RegistrarConductorConGoogleHandler(verificador,
+    private final RegistrarCuentaDeConductorHandler handler = new RegistrarCuentaDeConductorHandler(verificador,
             usuarioRepositorio, consultaDeAcceso,
             new RegistroDePersonaConGoogle(usuarioRepositorio, publicadorDeEventos, RELOJ), publicadorDeEventos, RELOJ);
 
@@ -62,13 +62,13 @@ class RegistrarConductorConGoogleHandlerTest {
         when(usuarioRepositorio.buscarPorCuentaGoogle(CUENTA_GOOGLE.identificador())).thenReturn(Optional.empty());
     }
 
-    private static RegistrarConductorConGoogleCommand unRegistro(LocalDate fechaNacimiento) {
-        return new RegistrarConductorConGoogleCommand(TOKEN, null, null, TipoDocumento.DNI, "30111222",
+    private static RegistrarCuentaDeConductorCommand unRegistro(LocalDate fechaNacimiento) {
+        return new RegistrarCuentaDeConductorCommand(TOKEN, null, null, TipoDocumento.DNI, "30111222",
                 "+5491123456789", fechaNacimiento);
     }
 
-    private static RegistrarConductorConGoogleCommand soloElToken() {
-        return new RegistrarConductorConGoogleCommand(TOKEN, null, null, null, null, null, null);
+    private static RegistrarCuentaDeConductorCommand soloElToken() {
+        return new RegistrarCuentaDeConductorCommand(TOKEN, null, null, null, null, null, null);
     }
 
     private Usuario personaYaRegistrada(boolean puedeOperar) {
@@ -87,7 +87,7 @@ class RegistrarConductorConGoogleHandlerTest {
 
     @Test
     void debeRegistrarAUnaPersonaNuevaComoConductor() {
-        UsuarioId usuarioId = handler.registrarConductorConGoogle(unRegistro(LocalDate.of(1995, 4, 12)));
+        UsuarioId usuarioId = handler.registrarCuentaDeConductor(unRegistro(LocalDate.of(1995, 4, 12)));
 
         ArgumentCaptor<Usuario> guardado = ArgumentCaptor.forClass(Usuario.class);
         verify(usuarioRepositorio).guardar(guardado.capture());
@@ -101,7 +101,7 @@ class RegistrarConductorConGoogleHandlerTest {
     void debeAgregarElPerfilDeConductorAQuienYaEstabaRegistradoSinTocarSusDatos() {
         Usuario persona = personaYaRegistrada(true);
 
-        UsuarioId usuarioId = handler.registrarConductorConGoogle(soloElToken());
+        UsuarioId usuarioId = handler.registrarCuentaDeConductor(soloElToken());
 
         assertThat(usuarioId).isEqualTo(persona.getId());
         assertThat(eventoPublicado().usuarioId()).isEqualTo(persona.getId());
@@ -113,7 +113,7 @@ class RegistrarConductorConGoogleHandlerTest {
     void debeRechazarAQuienTieneSuCuentaBloqueadaODesactivada() {
         personaYaRegistrada(false);
 
-        assertThatThrownBy(() -> handler.registrarConductorConGoogle(soloElToken()))
+        assertThatThrownBy(() -> handler.registrarCuentaDeConductor(soloElToken()))
                 .isInstanceOf(CuentaSinAccesoException.class);
         verifyNoInteractions(publicadorDeEventos);
     }
@@ -122,14 +122,14 @@ class RegistrarConductorConGoogleHandlerTest {
     void debeRechazarUnDocumentoYaRegistradoConOtraCuentaDeGoogle() {
         when(usuarioRepositorio.existeConDocumentoIdentidad(any())).thenReturn(true);
 
-        assertThatThrownBy(() -> handler.registrarConductorConGoogle(unRegistro(LocalDate.of(1995, 4, 12))))
+        assertThatThrownBy(() -> handler.registrarCuentaDeConductor(unRegistro(LocalDate.of(1995, 4, 12))))
                 .isInstanceOf(DocumentoIdentidadYaRegistradoException.class);
         verifyNoInteractions(publicadorDeEventos);
     }
 
     @Test
     void debeRechazarAUnMenorDeEdad() {
-        assertThatThrownBy(() -> handler.registrarConductorConGoogle(unRegistro(LocalDate.of(2008, 12, 29))))
+        assertThatThrownBy(() -> handler.registrarCuentaDeConductor(unRegistro(LocalDate.of(2008, 12, 29))))
                 .isInstanceOf(EdadMinimaNoCumplidaException.class);
         verify(usuarioRepositorio, never()).guardar(any());
         verifyNoInteractions(publicadorDeEventos);
@@ -139,7 +139,7 @@ class RegistrarConductorConGoogleHandlerTest {
     void conUnTokenInvalidoNoConsultaNadaMas() {
         when(verificador.verificar(TOKEN)).thenThrow(new TokenGoogleInvalidoException());
 
-        assertThatThrownBy(() -> handler.registrarConductorConGoogle(soloElToken()))
+        assertThatThrownBy(() -> handler.registrarCuentaDeConductor(soloElToken()))
                 .isInstanceOf(TokenGoogleInvalidoException.class);
         verifyNoInteractions(usuarioRepositorio, consultaDeAcceso, publicadorDeEventos);
     }
