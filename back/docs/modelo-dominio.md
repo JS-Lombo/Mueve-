@@ -265,6 +265,22 @@ Con el permiso `CONDUCTOR_REVISAR_DOCUMENTOS`, bajo
 - `422 DOCUMENTO_VENCIDO`: venció mientras esperaba la revisión.
 - `422 REVISION_DE_DOCUMENTO_PROPIO`: el revisor es el mismo conductor.
 
+### Verificación automática
+
+Apenas se confirma una presentación, `VerificarDocumentoListener` la comprueba en segundo plano con el adaptador de
+`VerificadorDeDocumentos` de ese tipo de documento:
+
+| Resultado | Qué pasa |
+|---|---|
+| `VALIDO` | lo aprueba el sistema: `Revisor.sistema("RENAPER")` |
+| `INVALIDO`, `NO_DETERMINADO` o la fuente no responde | sigue `PENDIENTE` y decide una persona |
+
+**Todavía no hay ningún adaptador**, así que hoy todo lo revisa una persona. Para sumar uno alcanza con un `@Component`
+que implemente el puerto. Tiene que devolver `VALIDO` solo si comprobó lo mismo que comprobaría una persona: una firma
+digital correcta, por ejemplo, prueba que el certificado es auténtico, pero no que no registre antecedentes.
+
+Si la aplicación se apaga en medio de una verificación, el documento queda pendiente para una persona.
+
 ### Estado
 
 `motivoSuspension` (`MotivoSuspensionVO`) existe solo si está `SUSPENDIDO` (también `CHECK` en BD).
