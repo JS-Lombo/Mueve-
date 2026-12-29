@@ -8,6 +8,7 @@ import com.mueve.app.shared.domain.errorcode.ErrorCode;
 public enum ConductorErrorCode implements ErrorCode {
 
     // 404: no existe
+    CONDUCTOR_NO_ENCONTRADO(404, "No existe ese conductor"),
     CONDUCTOR_NO_REGISTRADO(404, "Presente primero su DNI para registrarse como conductor"),
 
     // 409: choca con el estado actual

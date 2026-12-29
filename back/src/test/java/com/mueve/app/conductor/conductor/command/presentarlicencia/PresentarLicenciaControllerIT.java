@@ -1,6 +1,6 @@
 package com.mueve.app.conductor.conductor.command.presentarlicencia;
 
-import com.mueve.app.conductor.conductor.command.shared.PruebaDePresentacion;
+import com.mueve.app.conductor.conductor.command.shared.PruebaDeDocumentos;
 import com.mueve.app.conductor.conductor.command.shared.domain.Conductor;
 import com.mueve.app.conductor.conductor.command.shared.domain.ConductorMadre;
 import com.mueve.app.conductor.shared.domain.archivo.ArchivoMadre;
@@ -21,13 +21,13 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-class PresentarLicenciaControllerIT extends PruebaDePresentacion {
+class PresentarLicenciaControllerIT extends PruebaDeDocumentos {
 
     private final byte[] frente = ArchivoMadre.unaFoto();
 
     private ResultActions presentarLicencia(UsuarioId usuarioId, String numero, String clases, String vencimiento)
             throws Exception {
-        return presentar(usuarioId, multipart(PresentarLicenciaController.RUTA)
+        return enviarComo(usuarioId, multipart(PresentarLicenciaController.RUTA)
                 .file(archivo("frente", frente)).file(archivo("dorso", ArchivoMadre.unaFoto()))
                 .param("numero", numero).param("clases", clases).param("vencimiento", vencimiento));
     }
