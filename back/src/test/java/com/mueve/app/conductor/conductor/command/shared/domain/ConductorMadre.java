@@ -2,6 +2,7 @@ package com.mueve.app.conductor.conductor.command.shared.domain;
 
 import com.mueve.app.conductor.shared.domain.archivo.ArchivoDeDocumento;
 import com.mueve.app.conductor.shared.domain.archivo.ArchivoMadre;
+import com.mueve.app.conductor.shared.domain.revision.Revisor;
 import com.mueve.app.conductor.shared.domain.vo.CertificadoAntecedentesVO;
 import com.mueve.app.conductor.shared.domain.vo.ClaseLicencia;
 import com.mueve.app.conductor.shared.domain.vo.CuilVO;
@@ -29,7 +30,7 @@ public final class ConductorMadre {
     public static final LocalDate EMISION_CERTIFICADO = LocalDate.of(2026, 6, 1);
     public static final LocalDate HOY = LocalDate.of(2026, 12, 10);
     public static final Clock RELOJ = relojEn(HOY);
-    public static final UsuarioId REVISOR = UsuarioId.nuevo();
+    public static final Revisor REVISOR = Revisor.persona(UsuarioId.nuevo());
     private static final int[] PESOS_CUIL = {5, 4, 3, 2, 7, 6, 5, 4, 3, 2};
 
     private ConductorMadre() {

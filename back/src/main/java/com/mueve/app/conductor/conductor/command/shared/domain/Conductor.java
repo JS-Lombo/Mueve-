@@ -16,6 +16,7 @@ import com.mueve.app.conductor.shared.domain.revision.HistorialDeDocumento;
 import com.mueve.app.conductor.shared.domain.revision.MotivoDeRechazoVO;
 import com.mueve.app.conductor.shared.domain.revision.Presentacion;
 import com.mueve.app.conductor.shared.domain.revision.PresentacionId;
+import com.mueve.app.conductor.shared.domain.revision.Revisor;
 import com.mueve.app.conductor.shared.domain.vo.CertificadoAntecedentesVO;
 import com.mueve.app.conductor.shared.domain.vo.IdentidadVO;
 import com.mueve.app.conductor.shared.domain.vo.LicenciaConducirVO;
@@ -54,7 +55,7 @@ import static com.mueve.app.shared.domain.vo.Valores.requerido;
  * <p>Invariantes:
  * <ul>
  *   <li>Una vez aprobada, la identidad (DNI y CUIL) no cambia.</li>
- *   <li>Nadie revisa sus propios documentos.</li>
+ *   <li>Nadie revisa sus propios documentos. También puede revisarlos el sistema (ver {@link Revisor}).</li>
  *   <li>Solo se habilita con todos los documentos aprobados y vigentes.</li>
  *   <li>Tiene motivo de suspensión si y solo si está {@link EstadoConductor#SUSPENDIDO}.</li>
  * </ul>
@@ -152,7 +153,7 @@ public final class Conductor extends RaizDeAgregado {
     }
 
     /** El revisor comprobó que esa presentación es real, está vigente y corresponde a la persona. */
-    public void aprobarDocumento(TipoDocumentoConductor tipo, PresentacionId presentacionId, UsuarioId revisor,
+    public void aprobarDocumento(TipoDocumentoConductor tipo, PresentacionId presentacionId, Revisor revisor,
                                  Clock reloj) {
         exigirRevisorAjeno(revisor);
         switch (requerido("tipoDocumento", tipo)) {
@@ -168,7 +169,7 @@ public final class Conductor extends RaizDeAgregado {
      * El revisor rechaza esa presentación. Si la causa es grave el conductor deja de poder hacer envíos, aunque
      * tuviera un documento anterior aprobado.
      */
-    public void rechazarDocumento(TipoDocumentoConductor tipo, PresentacionId presentacionId, UsuarioId revisor,
+    public void rechazarDocumento(TipoDocumentoConductor tipo, PresentacionId presentacionId, Revisor revisor,
                                   MotivoDeRechazoVO motivo, Clock reloj) {
         exigirRevisorAjeno(revisor);
         requerido("motivoDeRechazo", motivo);
@@ -254,8 +255,8 @@ public final class Conductor extends RaizDeAgregado {
         return archivos;
     }
 
-    private void exigirRevisorAjeno(UsuarioId revisor) {
-        if (requerido("revisor", revisor).equals(usuarioId)) {
+    private void exigirRevisorAjeno(Revisor revisor) {
+        if (requerido("revisor", revisor).es(usuarioId)) {
             throw new RevisionDeDocumentoPropioException();
         }
     }
@@ -265,11 +266,11 @@ public final class Conductor extends RaizDeAgregado {
                 reloj.instant()));
     }
 
-    private void registrarRevision(TipoDocumentoConductor tipo, UsuarioId revisor, Clock reloj) {
+    private void registrarRevision(TipoDocumentoConductor tipo, Revisor revisor, Clock reloj) {
         Presentacion<?> revisada = historialDe(tipo).ultima().orElseThrow();
         registrarEvento(new DocumentoDeConductorRevisado(id.valor(), tipo, revisada.getId().valor(),
                 revisada.getEstado(), revisada.getMotivoDeRechazo().map(MotivoDeRechazoVO::getCausa).orElse(null),
-                revisor.valor(), reloj.instant()));
+                revisor, reloj.instant()));
     }
 
     private void exigirEstado(String accion, Set<EstadoConductor> permitidos) {

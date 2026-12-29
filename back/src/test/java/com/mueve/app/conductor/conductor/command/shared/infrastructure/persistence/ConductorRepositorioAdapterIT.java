@@ -7,6 +7,7 @@ import com.mueve.app.conductor.conductor.command.shared.domain.EstadoConductor;
 import com.mueve.app.conductor.conductor.command.shared.domain.TipoDocumentoConductor;
 import com.mueve.app.conductor.shared.domain.revision.CausaDeRechazo;
 import com.mueve.app.conductor.shared.domain.revision.MotivoDeRechazoVO;
+import com.mueve.app.conductor.shared.domain.revision.Revisor;
 import com.mueve.app.conductor.shared.domain.vo.CertificadoAntecedentesVO;
 import com.mueve.app.conductor.shared.domain.vo.MotivoSuspensionVO;
 import com.mueve.app.shared.domain.identificador.ConductorId;
@@ -131,5 +132,18 @@ class ConductorRepositorioAdapterIT extends PruebaIntegracion {
         assertThat(recuperado.getHistorialIdentidad()).isEqualTo(conductor.getHistorialIdentidad());
         assertThat(recuperado.getLicencia()).isEmpty();
         assertThat(recuperado.getHistorialCertificadoAntecedentes().getPresentaciones()).isEmpty();
+    }
+
+    @Test
+    void debePersistirUnaRevisionDelSistema() {
+        Conductor conductor = ConductorMadre.unConductorPendiente(B_1);
+        conductor.aprobarDocumento(TipoDocumentoConductor.IDENTIDAD,
+                conductor.getHistorialIdentidad().ultima().orElseThrow().getId(), Revisor.sistema("RENAPER"),
+                ConductorMadre.RELOJ);
+
+        conductorRepositorio.guardar(conductor);
+
+        Conductor recuperado = conductorRepositorio.buscarPorId(conductor.getId()).orElseThrow();
+        assertThat(recuperado.getHistorialIdentidad()).isEqualTo(conductor.getHistorialIdentidad());
     }
 }

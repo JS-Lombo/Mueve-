@@ -3,7 +3,6 @@ package com.mueve.app.conductor.shared.domain.revision;
 import com.mueve.app.conductor.shared.domain.archivo.ArchivoDeDocumento;
 import com.mueve.app.conductor.shared.domain.exception.DocumentoSinRevisionPendienteException;
 import com.mueve.app.conductor.shared.domain.exception.DocumentoVencidoException;
-import com.mueve.app.shared.domain.identificador.UsuarioId;
 import lombok.EqualsAndHashCode;
 
 import java.time.Clock;
@@ -66,13 +65,13 @@ public final class HistorialDeDocumento<T extends DocumentoVerificable> {
         return new HistorialDeDocumento<>(nuevas);
     }
 
-    public HistorialDeDocumento<T> aprobar(PresentacionId id, UsuarioId revisor, Clock reloj) {
+    public HistorialDeDocumento<T> aprobar(PresentacionId id, Revisor revisor, Clock reloj) {
         Presentacion<T> pendiente = pendienteConId(id);
         exigirVigente(pendiente.getDocumento(), reloj);
         return conUltima(pendiente.aprobadaPor(revisor, reloj.instant()));
     }
 
-    public HistorialDeDocumento<T> rechazar(PresentacionId id, UsuarioId revisor, MotivoDeRechazoVO motivo, Clock reloj) {
+    public HistorialDeDocumento<T> rechazar(PresentacionId id, Revisor revisor, MotivoDeRechazoVO motivo, Clock reloj) {
         return conUltima(pendienteConId(id).rechazadaPor(revisor, motivo, reloj.instant()));
     }
 

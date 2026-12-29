@@ -2,7 +2,6 @@ package com.mueve.app.conductor.shared.domain.revision;
 
 import com.mueve.app.conductor.shared.domain.archivo.ArchivoDeDocumento;
 import com.mueve.app.shared.domain.exception.ValorInvalidoException;
-import com.mueve.app.shared.domain.identificador.UsuarioId;
 import lombok.EqualsAndHashCode;
 
 import java.time.Instant;
@@ -23,12 +22,12 @@ public final class Presentacion<T extends DocumentoVerificable> {
     private final List<ArchivoDeDocumento> archivos;
     private final Instant presentadoEn;
     private final EstadoDeRevision estado;
-    private final UsuarioId revisadoPor;
+    private final Revisor revisadoPor;
     private final Instant revisadoEn;
     private final MotivoDeRechazoVO motivoDeRechazo;
 
     private Presentacion(PresentacionId id, T documento, List<ArchivoDeDocumento> archivos, Instant presentadoEn,
-                         EstadoDeRevision estado, UsuarioId revisadoPor, Instant revisadoEn, MotivoDeRechazoVO motivoDeRechazo) {
+                         EstadoDeRevision estado, Revisor revisadoPor, Instant revisadoEn, MotivoDeRechazoVO motivoDeRechazo) {
         this.id = requerido("presentacionId", id);
         this.documento = requerido("documento", documento);
         this.archivos = List.copyOf(requerido("archivos", archivos));
@@ -55,16 +54,16 @@ public final class Presentacion<T extends DocumentoVerificable> {
     /** Reconstruye una presentación existente (desde persistencia). */
     public static <T extends DocumentoVerificable> Presentacion<T> reconstituir(
             PresentacionId id, T documento, List<ArchivoDeDocumento> archivos, Instant presentadoEn,
-            EstadoDeRevision estado, UsuarioId revisadoPor, Instant revisadoEn, MotivoDeRechazoVO motivoDeRechazo) {
+            EstadoDeRevision estado, Revisor revisadoPor, Instant revisadoEn, MotivoDeRechazoVO motivoDeRechazo) {
         return new Presentacion<>(id, documento, archivos, presentadoEn, estado, revisadoPor, revisadoEn, motivoDeRechazo);
     }
 
-    Presentacion<T> aprobadaPor(UsuarioId revisor, Instant ahora) {
+    Presentacion<T> aprobadaPor(Revisor revisor, Instant ahora) {
         return new Presentacion<>(id, documento, archivos, presentadoEn, EstadoDeRevision.APROBADO, requerido("revisor", revisor),
                 ahora, null);
     }
 
-    Presentacion<T> rechazadaPor(UsuarioId revisor, MotivoDeRechazoVO motivo, Instant ahora) {
+    Presentacion<T> rechazadaPor(Revisor revisor, MotivoDeRechazoVO motivo, Instant ahora) {
         return new Presentacion<>(id, documento, archivos, presentadoEn, EstadoDeRevision.RECHAZADO, requerido("revisor", revisor),
                 ahora, requerido("motivoDeRechazo", motivo));
     }
@@ -89,7 +88,7 @@ public final class Presentacion<T extends DocumentoVerificable> {
         return estado;
     }
 
-    public Optional<UsuarioId> getRevisadoPor() {
+    public Optional<Revisor> getRevisadoPor() {
         return Optional.ofNullable(revisadoPor);
     }
 

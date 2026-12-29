@@ -7,6 +7,7 @@ import com.mueve.app.conductor.shared.domain.revision.HistorialDeDocumento;
 import com.mueve.app.conductor.shared.domain.revision.MotivoDeRechazoVO;
 import com.mueve.app.conductor.shared.domain.revision.Presentacion;
 import com.mueve.app.conductor.shared.domain.revision.PresentacionId;
+import com.mueve.app.conductor.shared.domain.revision.Revisor;
 import com.mueve.app.conductor.shared.domain.vo.CaracteristicasVehiculoVO;
 import com.mueve.app.conductor.shared.domain.vo.CedulaVehiculoVO;
 import com.mueve.app.conductor.shared.domain.vo.PatenteVO;
@@ -96,7 +97,8 @@ class VehiculoMapper {
                     datos.numero(), datos.aseguradora(), datos.tipoRevision(), datos.esTitular(), datos.vencimiento(),
                     presentacion.getPresentadoEn(),
                     presentacion.getEstado().name(),
-                    presentacion.getRevisadoPor().map(UsuarioId::valor).orElse(null),
+                    presentacion.getRevisadoPor().flatMap(Revisor::getPersona).map(UsuarioId::valor).orElse(null),
+                    presentacion.getRevisadoPor().flatMap(Revisor::getVerificador).orElse(null),
                     presentacion.getRevisadoEn().orElse(null),
                     presentacion.getMotivoDeRechazo().map(motivo -> motivo.getCausa().name()).orElse(null),
                     presentacion.getMotivoDeRechazo().flatMap(MotivoDeRechazoVO::getDetalle).orElse(null)));
@@ -114,11 +116,19 @@ class VehiculoMapper {
                         List.of(),
                         fila.getPresentadoEn(),
                         EstadoDeRevision.valueOf(fila.getEstado()),
-                        fila.getRevisadoPor() == null ? null : UsuarioId.of(fila.getRevisadoPor()),
+                        revisorDe(fila),
                         fila.getRevisadoEn(),
                         fila.getCausaRechazo() == null ? null
                                 : MotivoDeRechazoVO.of(CausaDeRechazo.valueOf(fila.getCausaRechazo()),
                                         fila.getDetalleRechazo())))
                 .toList());
+    }
+
+    private static Revisor revisorDe(DocumentoVehiculoEmbeddable fila) {
+        if (fila.getRevisadoEn() == null) {
+            return null;
+        }
+        return Revisor.reconstituir(fila.getRevisadoPor() == null ? null : UsuarioId.of(fila.getRevisadoPor()),
+                fila.getVerificadoPor());
     }
 }

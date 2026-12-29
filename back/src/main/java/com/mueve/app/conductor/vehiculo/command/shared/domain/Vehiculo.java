@@ -8,6 +8,7 @@ import com.mueve.app.conductor.shared.domain.revision.HistorialDeDocumento;
 import com.mueve.app.conductor.shared.domain.revision.MotivoDeRechazoVO;
 import com.mueve.app.conductor.shared.domain.revision.Presentacion;
 import com.mueve.app.conductor.shared.domain.revision.PresentacionId;
+import com.mueve.app.conductor.shared.domain.revision.Revisor;
 import com.mueve.app.conductor.shared.domain.vo.CaracteristicasVehiculoVO;
 import com.mueve.app.conductor.shared.domain.vo.CedulaVehiculoVO;
 import com.mueve.app.conductor.shared.domain.vo.DocumentacionVehiculoVO;
@@ -22,7 +23,6 @@ import com.mueve.app.conductor.vehiculo.command.shared.domain.evento.VehiculoReg
 import com.mueve.app.conductor.vehiculo.command.shared.domain.exception.VehiculoNoCompatibleConLicenciaException;
 import com.mueve.app.shared.domain.exception.ValorInvalidoException;
 import com.mueve.app.shared.domain.identificador.ConductorId;
-import com.mueve.app.shared.domain.identificador.UsuarioId;
 import com.mueve.app.shared.domain.modelo.RaizDeAgregado;
 
 import java.time.Clock;
@@ -147,7 +147,7 @@ public final class Vehiculo extends RaizDeAgregado {
      * @param conductor el conductor de este vehículo, que no puede ser quien revisa
      */
     public void aprobarDocumento(TipoDocumentoVehiculo tipoDocumento, PresentacionId presentacionId, Conductor conductor,
-                                 UsuarioId revisor, Clock reloj) {
+                                 Revisor revisor, Clock reloj) {
         exigirRevisorAjeno(conductor, revisor);
         switch (requerido("tipoDocumento", tipoDocumento)) {
             case SEGURO -> this.seguro = seguro.aprobar(presentacionId, revisor, reloj);
@@ -164,7 +164,7 @@ public final class Vehiculo extends RaizDeAgregado {
      * @param conductor el conductor de este vehículo, que no puede ser quien revisa
      */
     public void rechazarDocumento(TipoDocumentoVehiculo tipoDocumento, PresentacionId presentacionId, Conductor conductor,
-                                  UsuarioId revisor, MotivoDeRechazoVO motivo, Clock reloj) {
+                                  Revisor revisor, MotivoDeRechazoVO motivo, Clock reloj) {
         exigirRevisorAjeno(conductor, revisor);
         if (requerido("motivoDeRechazo", motivo).getCausa() == CausaDeRechazo.REGISTRA_ANTECEDENTES) {
             throw new ValorInvalidoException("causaDeRechazo",
@@ -192,12 +192,12 @@ public final class Vehiculo extends RaizDeAgregado {
         };
     }
 
-    private void exigirRevisorAjeno(Conductor conductor, UsuarioId revisor) {
+    private void exigirRevisorAjeno(Conductor conductor, Revisor revisor) {
         requerido("revisor", revisor);
         if (!requerido("conductor", conductor).getId().equals(conductorId)) {
             throw new ValorInvalidoException("conductor", "no es el conductor de este vehículo");
         }
-        if (revisor.equals(conductor.getUsuarioId())) {
+        if (revisor.es(conductor.getUsuarioId())) {
             throw new RevisionDeDocumentoPropioException();
         }
     }
@@ -207,11 +207,11 @@ public final class Vehiculo extends RaizDeAgregado {
                 historialDe(tipoDocumento).ultima().orElseThrow().getId().valor(), reloj.instant()));
     }
 
-    private void registrarRevision(TipoDocumentoVehiculo tipoDocumento, UsuarioId revisor, Clock reloj) {
+    private void registrarRevision(TipoDocumentoVehiculo tipoDocumento, Revisor revisor, Clock reloj) {
         Presentacion<?> revisada = historialDe(tipoDocumento).ultima().orElseThrow();
         registrarEvento(new DocumentoDeVehiculoRevisado(id.valor(), tipoDocumento, revisada.getId().valor(),
                 revisada.getEstado(), revisada.getMotivoDeRechazo().map(MotivoDeRechazoVO::getCausa).orElse(null),
-                revisor.valor(), reloj.instant()));
+                revisor, reloj.instant()));
     }
 
     public boolean puedeCargar(int pesoKg) {
